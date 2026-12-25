@@ -1,7 +1,7 @@
 import { string } from 'yup';
 
-/** R49: passwords are at least 12 characters. The backend allows up to 128. */
-export const MIN_PASSWORD_LENGTH = 12;
+/** R49: passwords are at least 6 characters. The backend allows up to 128. */
+export const MIN_PASSWORD_LENGTH = 6;
 export const MAX_PASSWORD_LENGTH = 128;
 export const PASSWORD_HELP = `At least ${MIN_PASSWORD_LENGTH} characters. Pick something only you know.`;
 

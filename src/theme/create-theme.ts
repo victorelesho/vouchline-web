@@ -1,4 +1,6 @@
+import type {} from '@mui/x-date-pickers/themeAugmentation';
 import { alpha, createTheme, darken, lighten, type PaletteMode, type Theme } from '@mui/material/styles';
+import type {} from '@mui/x-data-grid/themeAugmentation';
 import { BRAND_COLORS } from './palette';
 
 export interface BrandColors {
@@ -7,7 +9,7 @@ export interface BrandColors {
 }
 
 /** Same on phones and desktops (web.md 7.1e). */
-const FONT_STACK = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+const FONT_STACK = '"Nunito Variable", Nunito, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
 /**
  * One theme for the whole app (web.md 7.1a): every default is set here, so
@@ -27,18 +29,25 @@ export function createAppTheme(mode: PaletteMode, brand: BrandColors = BRAND_COL
       mode,
       primary: dark ? { main: primary, dark: darken(brand.primary, 0.5), contrastText: darken(brand.primary, 0.85) } : { main: primary, dark: darken(primary, 0.1) },
       secondary: { main: secondary },
-      background: dark ? { default: darken(brand.primary, 0.9), paper: darken(brand.primary, 0.84) } : { default: lighten(brand.primary, 0.95), paper: lighten(brand.primary, 1) },
+      background: dark ? { default: darken(brand.primary, 0.9), paper: darken(brand.primary, 0.74) } : { default: lighten(brand.primary, 0.95), paper: lighten(brand.primary, 1) },
       action: { hoverOpacity, selectedOpacity },
     },
-    shape: { borderRadius: 10 },
+    shape: { borderRadius: 8 },
     typography: {
       fontFamily: FONT_STACK,
-      h1: { fontSize: '1.5rem', lineHeight: 1.33, fontWeight: 650, letterSpacing: '-0.01em' },
-      h2: { fontSize: '1.0625rem', lineHeight: 1.4, fontWeight: 600 },
-      h3: { fontSize: '0.9375rem', lineHeight: 1.4, fontWeight: 600 },
-      button: { textTransform: 'none', fontWeight: 600 },
+      // Balanced sizes: a calm title, a modest section heading, and body text that reads easily.
+      h1: { fontSize: '1.375rem', lineHeight: 1.3, fontWeight: 600, letterSpacing: '-0.01em' },
+      h2: { fontSize: '0.9375rem', lineHeight: 1.4, fontWeight: 600 },
+      h3: { fontSize: '0.875rem', lineHeight: 1.4, fontWeight: 600 },
+      body1: { fontSize: '0.875rem', lineHeight: 1.55 },
+      body2: { fontSize: '0.8125rem', lineHeight: 1.5 },
+      button: { textTransform: 'none', fontWeight: 600, fontSize: '0.875rem' },
     },
   });
+
+  // Surfaces are lifted by a soft shadow, never ringed by a border.
+  const softShadow = `0 1px 2px ${alpha(base.palette.text.primary, 0.05)}`;
+  const floatShadow = `0 2px 6px ${alpha(base.palette.text.primary, 0.06)}, 0 12px 32px ${alpha(base.palette.text.primary, 0.14)}`;
 
   const { palette } = base;
   return createTheme(base, {
@@ -69,13 +78,67 @@ export function createAppTheme(mode: PaletteMode, brand: BrandColors = BRAND_COL
           input: { [base.breakpoints.down('sm')]: { fontSize: '1rem' } },
         },
       },
-      MuiMenuItem: { styleOverrides: { root: { minHeight: 44 } } },
+      MuiMenuItem: { styleOverrides: { root: { minHeight: 44, borderRadius: 6, marginLeft: 6, marginRight: 6, marginTop: 2, marginBottom: 2 } } },
       MuiTooltip: { defaultProps: { arrow: true } },
-      MuiCard: { defaultProps: { variant: 'outlined' }, styleOverrides: { root: { borderRadius: 14 } } },
-      MuiPaper: { styleOverrides: { outlined: { borderColor: palette.divider } } },
+      MuiCard: { defaultProps: { elevation: 0 }, styleOverrides: { root: { borderRadius: 10, boxShadow: softShadow, backgroundImage: 'none' } } },
+      MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
+      // Menus, pickers and drop-downs float on a deeper soft shadow, with rounded corners.
+      MuiPopover: { styleOverrides: { paper: { borderRadius: 10, boxShadow: floatShadow, marginTop: 4 } } },
+      MuiAutocomplete: {
+        defaultProps: { autoHighlight: true, noOptionsText: 'No matches' },
+        styleOverrides: {
+          paper: { borderRadius: 10, boxShadow: floatShadow, marginTop: 4, border: 'none' },
+          listbox: { padding: 6 },
+          // A small gap between options, so one option's hover or selected wash never touches the next.
+          option: { borderRadius: 6, minHeight: 40, fontSize: '0.875rem', marginTop: 2, marginBottom: 2, '&:first-of-type': { marginTop: 0 }, '&:last-of-type': { marginBottom: 0 } },
+        },
+      },
+      // The alert's own icon follows its severity color, not the app's default icon color.
+      MuiAlert: { styleOverrides: { icon: { '& .MuiSvgIcon-root': { color: 'inherit' } } } },
+      MuiDialog: { styleOverrides: { paper: { borderRadius: 12, boxShadow: floatShadow } } },
       MuiTableCell: { styleOverrides: { head: { fontSize: '0.8125rem', fontWeight: 600, color: palette.text.secondary, whiteSpace: 'nowrap' } } },
       MuiChip: { styleOverrides: { root: { fontWeight: 600 } } },
-      MuiDrawer: { styleOverrides: { paperAnchorBottom: { borderRadius: '16px 16px 0 0', maxHeight: '90vh' } } },
+      MuiDrawer: { styleOverrides: { paperAnchorBottom: { borderRadius: '14px 14px 0 0', maxHeight: '90vh' } } },
+      // Date and time pickers: the same small text as the grid rows, in the primary color.
+      MuiPickersPopper: { styleOverrides: { paper: { borderRadius: 10, boxShadow: floatShadow, marginTop: 4 } } },
+      MuiPickersCalendarHeader: { styleOverrides: { label: { fontSize: '0.875rem', fontWeight: 600 } } },
+      MuiDayCalendar: { styleOverrides: { weekDayLabel: { fontSize: '0.75rem', width: 32, height: 32, margin: '0 2px', color: palette.text.secondary } } },
+      MuiPickersDay: {
+        styleOverrides: {
+          root: {
+            fontSize: '0.8125rem',
+            width: 32,
+            height: 32,
+            margin: '0 2px',
+            '&.Mui-selected, &.Mui-selected:hover, &.Mui-selected:focus': { backgroundColor: palette.primary.main, color: palette.primary.contrastText, fontWeight: 600 },
+            '&:hover': { backgroundColor: alpha(palette.primary.main, hoverOpacity) },
+            '&.MuiPickersDay-today:not(.Mui-selected)': { borderColor: palette.primary.main },
+          },
+        },
+      },
+      MuiPickersYear: { styleOverrides: { yearButton: { fontSize: '0.8125rem' } } },
+      MuiPickersMonth: { styleOverrides: { monthButton: { fontSize: '0.8125rem' } } },
+      MuiMultiSectionDigitalClockSection: { styleOverrides: { item: { fontSize: '0.8125rem' } } },
+      MuiDataGrid: {
+        defaultProps: { disableColumnMenu: true, disableColumnSorting: true, disableColumnResize: true, disableRowSelectionOnClick: true, hideFooterSelectedRowCount: true, rowHeight: 44, columnHeaderHeight: 40 },
+        styleOverrides: {
+          root: {
+            border: 'none',
+            borderRadius: 0,
+            backgroundColor: 'transparent',
+            fontSize: '0.875rem',
+            '--DataGrid-t-color-border-base': alpha(palette.text.primary, 0.08),
+            '& .MuiDataGrid-columnHeader:focus, & .MuiDataGrid-cell:focus, & .MuiDataGrid-columnHeader:focus-within, & .MuiDataGrid-cell:focus-within': { outline: 'none' },
+            // A softly tinted header row, the same family as the primary color.
+            '& .MuiDataGrid-columnHeaders': { backgroundColor: alpha(palette.primary.main, dark ? 0.18 : 0.11), borderBottom: 'none', borderRadius: '10px 10px 0 0' },
+            '& .MuiDataGrid-columnHeader': { backgroundColor: 'transparent', padding: '0 16px' },
+            '& .MuiDataGrid-columnSeparator': { display: 'none' },
+            '& .MuiDataGrid-columnHeaderTitle': { fontWeight: 600, fontSize: '0.8125rem', color: palette.text.primary },
+            '& .MuiDataGrid-row:hover': { backgroundColor: alpha(palette.primary.main, hoverOpacity) },
+            '& .MuiDataGrid-cell': { display: 'flex', alignItems: 'center', padding: '0 16px', lineHeight: 1.5, whiteSpace: 'normal' },
+          },
+        },
+      },
     },
   });
 }

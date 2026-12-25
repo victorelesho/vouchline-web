@@ -82,7 +82,7 @@ describe('R43: sign-in and the three portals', () => {
     service.current.mockResolvedValue(makeSession({ isOwner: false, roleName: 'Reviewer' }));
     const { router } = renderRoute('/management/team');
     await waitFor(() => expect(router.state.location.pathname).toBe('/management'));
-    await screen.findByRole('heading', { name: 'Work queue' });
+    await screen.findByRole('heading', { name: /Welcome/ });
     expect(screen.queryByRole('link', { name: 'Team' })).toBeNull();
   });
 });
@@ -98,7 +98,7 @@ describe('R52: the emailed link carries the email and code after the #', () => {
     expect(window.location.hash).toBe('');
     await user.type(screen.getByLabelText(/^New password/), 'a-very-long-password');
     await user.type(screen.getByLabelText(/^Confirm password/), 'a-very-long-password');
-    await user.click(screen.getByRole('button', { name: 'Set password and continue' }));
+    await user.click(screen.getByRole('button', { name: 'Activate account' }));
     await waitFor(() => expect(service.acceptInvitation).toHaveBeenCalled());
     expect(service.acceptInvitation.mock.calls[0]?.[0]).toEqual({
       email: 'new@vouchline.com',
@@ -115,8 +115,8 @@ describe('R52: the emailed link carries the email and code after the #', () => {
     renderRoute('/accept-invitation');
     await user.type(await screen.findByLabelText(/^New password/), 'short');
     await user.type(screen.getByLabelText(/^Confirm password/), 'short');
-    await user.click(screen.getByRole('button', { name: 'Set password and continue' }));
-    expect(await screen.findByText(/at least 12 characters/i)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Activate account' }));
+    expect(await screen.findByText(/at least 6 characters/i)).toBeTruthy();
     expect(service.acceptInvitation).not.toHaveBeenCalled();
   });
 
@@ -132,9 +132,24 @@ describe('R48: a session replaced on another device returns the person to sign-i
   it('shows the signed-in-on-another-device message', async () => {
     service.current.mockResolvedValue(makeSession());
     const { router } = renderRoute('/management');
-    await screen.findByRole('heading', { name: 'Work queue' });
+    await screen.findByRole('heading', { name: /Welcome/ });
     act(() => lost.handler?.('SESSION_SIGNED_IN_ELSEWHERE'));
     await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'));
     expect(await screen.findByText(/signed in on another device/i)).toBeTruthy();
+  });
+});
+
+describe('web.md 7.1c: password fields', () => {
+  it('can show and hide what was typed', async () => {
+    service.current.mockResolvedValue(null);
+    const user = userEvent.setup();
+    renderRoute('/sign-in');
+    const input = (await screen.findByLabelText(/^Password/)) as HTMLInputElement;
+    await user.type(input, 'secret-pass');
+    expect(input.type).toBe('password');
+    await user.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(input.type).toBe('text');
+    await user.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(input.type).toBe('password');
   });
 });

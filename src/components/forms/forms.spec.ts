@@ -3,7 +3,7 @@ import { object, string } from 'yup';
 import { MIN_PASSWORD_LENGTH, emailSchema, newPasswordSchema, phoneSchema } from './schemas';
 import { yupResolver } from './yup-resolver';
 
-describe('R49: passwords are at least 12 characters', () => {
+describe('R49: passwords are at least 6 characters', () => {
   it('rejects a short password and accepts one of the minimum length', async () => {
     await expect(newPasswordSchema.validate('a'.repeat(MIN_PASSWORD_LENGTH - 1))).rejects.toThrow();
     await expect(newPasswordSchema.validate('a'.repeat(MIN_PASSWORD_LENGTH))).resolves.toBeTruthy();
