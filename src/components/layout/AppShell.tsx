@@ -7,6 +7,7 @@ import {
   Avatar,
   Box,
   ButtonBase,
+  Chip,
   Divider,
   Drawer,
   IconButton,
@@ -16,6 +17,7 @@ import {
   ListItemText,
   Menu,
   MenuItem,
+  Tooltip,
   Typography,
   useMediaQuery,
   useTheme,
@@ -49,11 +51,11 @@ export function AppShell({ nav, portalName, accountPath }: AppShellProps) {
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down('sm'));
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', flexDirection: { xs: 'column', sm: 'row' } }}>
+    <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, minHeight: '100vh', height: { sm: '100vh' }, overflow: { sm: 'hidden' } }}>
       {phone ? null : <SideMenu nav={nav} />}
-      <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+      <Box sx={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         <TopBar portalName={portalName} accountPath={accountPath} phone={phone} />
-        <Box component="main" sx={{ p: { xs: 2, sm: 3.5 }, pb: { xs: 10, sm: 3.5 }, width: '100%', maxWidth: 1200, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+        <Box component="main" sx={{ flex: 1, minHeight: 0, overflow: { sm: 'auto' }, p: { xs: 2, sm: 4 }, pb: { xs: 10, sm: 4 }, width: '100%', maxWidth: 1360, display: 'flex', flexDirection: 'column', gap: 3 }}>
           <Outlet />
         </Box>
       </Box>
@@ -69,23 +71,35 @@ const onBrandItem = {
   gap: 1.5,
   minHeight: 44,
   px: 1.5,
-  borderRadius: 2,
+  borderRadius: 1,
   color: 'common.white',
   textDecoration: 'none',
   fontWeight: 500,
-  '&:hover': { backgroundColor: (theme: { palette: { common: { white: string } } }) => alpha(theme.palette.common.white, 0.12) },
+  opacity: 0.82,
+  fontSize: '0.875rem',
+  '&:hover': { opacity: 1, backgroundColor: (theme: { palette: { common: { white: string } } }) => alpha(theme.palette.common.white, 0.08) },
+  // The current page is brighter and bolder, on a soft white wash.
   '&[aria-current="page"]': {
-    backgroundColor: (theme: { palette: { common: { white: string } } }) => alpha(theme.palette.common.white, 0.22),
-    boxShadow: 'inset 3px 0 0 currentColor',
+    opacity: 1,
+    backgroundColor: (theme: { palette: { common: { white: string } } }) => alpha(theme.palette.common.white, 0.14),
     fontWeight: 600,
   },
 } as const;
 
+/** A hairline on the brand surface, to set one block of the menu apart from the next. */
+const brandDivider = (theme: { palette: { common: { white: string } } }) => `1px solid ${alpha(theme.palette.common.white, 0.14)}`;
+
 function SideMenu({ nav }: { nav: NavItem[] }) {
+  const { session, signOut } = useSession();
+  const navigate = useNavigate();
+  const initials = session ? `${session.firstName[0] ?? ''}${session.lastName[0] ?? ''}`.toUpperCase() : '';
+  const leave = async () => {
+    await signOut();
+    void navigate(SIGN_IN_PATH, { replace: true });
+  };
+
   return (
     <Box
-      component="nav"
-      aria-label="Main"
       sx={{
         width: SIDE_WIDTH,
         flex: 'none',
@@ -94,21 +108,41 @@ function SideMenu({ nav }: { nav: NavItem[] }) {
         height: '100vh',
         bgcolor: 'primary.dark',
         color: 'common.white',
-        p: 1.5,
         display: 'flex',
         flexDirection: 'column',
-        gap: 0.5,
       }}
     >
-      <Box sx={{ px: 1, pt: 0.5, pb: 2.5 }}>
-        <Logo size={32} tone="onBrand" />
+      <Box sx={{ px: 2.5, display: 'flex', alignItems: 'center', minHeight: 64, borderBottom: brandDivider }}>
+        <Logo size={30} tone="onBrand" />
       </Box>
-      {nav.map((item) => (
-        <Box key={item.to} component={NavLink} to={item.to} end sx={onBrandItem}>
-          {item.icon}
-          {item.label}
+
+      <Box component="nav" aria-label="Main" sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 1.5, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+        {nav.map((item) => (
+          <Box key={item.to} component={NavLink} to={item.to} end sx={onBrandItem}>
+            {item.icon}
+            {item.label}
+          </Box>
+        ))}
+      </Box>
+
+      {session ? (
+        <Box sx={{ p: 1.5, borderTop: brandDivider, display: 'flex', alignItems: 'center', gap: 1.25 }}>
+          <Avatar sx={(theme) => ({ width: 36, height: 36, fontSize: '0.8125rem', fontWeight: 600, color: 'common.white', bgcolor: alpha(theme.palette.common.white, 0.18) })}>{initials}</Avatar>
+          <Box sx={{ minWidth: 0, flex: 1 }}>
+            <Typography noWrap sx={{ fontSize: '0.875rem', fontWeight: 600, lineHeight: 1.3 }}>
+              {session.firstName} {session.lastName}
+            </Typography>
+            <Typography noWrap sx={{ fontSize: '0.75rem', opacity: 0.75 }} title={session.email}>
+              {session.email}
+            </Typography>
+          </Box>
+          <Tooltip title="Sign out">
+            <IconButton aria-label="Sign out" onClick={() => void leave()} sx={{ color: 'common.white', opacity: 0.85, '&:hover': { opacity: 1 } }}>
+              <LogoutOutlinedIcon color="inherit" />
+            </IconButton>
+          </Tooltip>
         </Box>
-      ))}
+      ) : null}
     </Box>
   );
 }
@@ -139,7 +173,7 @@ function BottomNav({ nav }: { nav: NavItem[] }) {
           component={NavLink}
           to={item.to}
           end
-          sx={{ ...onBrandItem, flexDirection: 'column', gap: 0.25, minHeight: 52, minWidth: 64, px: 0.5, fontSize: '0.75rem', justifyContent: 'center', boxShadow: 'none', '&[aria-current="page"]': { ...onBrandItem['&[aria-current="page"]'], boxShadow: 'inset 0 3px 0 currentColor' } }}
+          sx={{ ...onBrandItem, flexDirection: 'column', gap: 0.25, minHeight: 52, minWidth: 64, px: 0.5, fontSize: '0.75rem', justifyContent: 'center', }}
         >
           {item.icon}
           {item.label}
@@ -187,24 +221,28 @@ function TopBar({ portalName, accountPath, phone }: { portalName: string; accoun
         px: { xs: 1.5, sm: 2.5 },
         minHeight: 60,
         bgcolor: 'background.paper',
-        borderBottom: 1,
-        borderColor: 'divider',
+        boxShadow: (theme) => `0 1px 0 ${alpha(theme.palette.text.primary, 0.05)}`,
         pt: 'env(safe-area-inset-top)',
       }}
     >
-      {phone ? (
-        <Logo size={30} wordmark={false} />
-      ) : (
-        <Typography color="text.secondary">
-          {session.organization.name} · {portalName}
-        </Typography>
-      )}
+      {phone ? <Logo size={30} wordmark={false} /> : null}
+      <Typography sx={{ fontWeight: 600 }}>{session.organization.name}</Typography>
+      <Chip
+        size="small"
+        label={portalName}
+        sx={(theme) => ({
+          height: 24,
+          fontSize: '0.75rem',
+          color: 'primary.main',
+          backgroundColor: alpha(theme.palette.primary.main, 0.1),
+        })}
+      />
       <Box sx={{ flex: 1 }} />
       <IconButton aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} onClick={toggleMode}>
         {mode === 'dark' ? <LightModeOutlinedIcon color="inherit" /> : <DarkModeOutlinedIcon color="inherit" />}
       </IconButton>
       <ButtonBase aria-label="Account menu" aria-haspopup="menu" onClick={(event) => setAnchor(event.currentTarget)} sx={{ borderRadius: '50%' }}>
-        <Avatar sx={(theme) => ({ width: 36, height: 36, fontSize: '0.8125rem', fontWeight: 700, color: 'primary.main', bgcolor: theme.palette.action.selected })}>{initials}</Avatar>
+        <Avatar sx={(theme) => ({ width: 36, height: 36, fontSize: '0.8125rem', fontWeight: 600, color: 'primary.main', bgcolor: theme.palette.action.selected })}>{initials}</Avatar>
       </ButtonBase>
 
       {phone ? (

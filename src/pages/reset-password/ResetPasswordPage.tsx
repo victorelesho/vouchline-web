@@ -56,10 +56,7 @@ export function ResetPasswordPage() {
   });
 
   return (
-    <AuthLayout title="Set a new password">
-      <Alert severity="info">
-        If an account exists for that email, a code is on its way. It works once and expires in 15 minutes.
-      </Alert>
+    <AuthLayout title="Set a new password" subtitle="If an account exists for that email, a code is on its way. It works once and expires in 15 minutes.">
       {error ? <Alert severity="error">{error}</Alert> : null}
       <Box
         component="form"
@@ -72,12 +69,12 @@ export function ResetPasswordPage() {
       >
         <FormTextField control={control} name="email" label="Email" kind="email" required readOnly={Boolean(link.email)} autoComplete="username" />
         {link.code ? null : (
-          <FormTextField control={control} name="code" label="8-digit code" required inputMode="numeric" placeholder="12345678" help="You have 5 attempts. A new code cancels the earlier one." autoFocus />
+          <FormTextField control={control} name="code" label="Code" required inputMode="numeric" placeholder="12345678" help="The code works once for 15 minutes, with 5 attempts. A new code replaces the old one." autoFocus />
         )}
         <FormTextField control={control} name="newPassword" label="New password" kind="password" required autoComplete="new-password" help={PASSWORD_HELP} />
         <FormTextField control={control} name="confirmPassword" label="Confirm new password" kind="password" required autoComplete="new-password" />
         <Button type="submit" variant="contained" size="large" fullWidth disabled={mutation.isPending}>
-          {mutation.isPending ? 'Saving…' : 'Set new password'}
+          {mutation.isPending ? 'Saving…' : 'Save password'}
         </Button>
         <Link component={RouterLink} to="/forgot-password" underline="hover" sx={{ textAlign: 'center' }}>
           Send a new code

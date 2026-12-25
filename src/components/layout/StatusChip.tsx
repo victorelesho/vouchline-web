@@ -22,14 +22,17 @@ export function StatusChip({ label, tone }: StatusChipProps) {
       label={label}
       sx={(theme) => ({
         color: colorFor(theme, tone),
-        backgroundColor: alpha(colorFor(theme, tone), 0.15),
+        backgroundColor: alpha(colorFor(theme, tone), 0.1),
+        height: 24,
+        fontSize: '0.8125rem',
+        '& .MuiChip-label': { paddingInline: '6px 10px' },
         '&::before': {
           content: '""',
           width: 6,
           height: 6,
           borderRadius: '50%',
           backgroundColor: 'currentColor',
-          marginLeft: 1,
+          marginLeft: 1.25,
         },
       })}
     />

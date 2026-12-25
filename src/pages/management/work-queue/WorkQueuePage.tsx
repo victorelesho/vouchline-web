@@ -12,14 +12,14 @@ export function WorkQueuePage() {
   const { session } = useSession();
   return (
     <>
-      <PageHeader title="Work queue" description="What needs your attention first." />
+      <PageHeader title="Work queue" description="What needs your attention first: reports to verify, overdue monitoring and open alerts." />
       <EmptyState
         icon={<InboxOutlinedIcon />}
         title="Nothing needs attention yet"
         text={
           session?.isOwner
-            ? 'Reports to verify, overdue monitoring and open alerts appear here once transactions are added. To get started, bring your team and your first organizations on.'
-            : 'Reports to verify, overdue monitoring and open alerts appear here once transactions are added.'
+            ? 'Items appear here once transactions are added. To get started, invite your team and add your first organizations.'
+            : 'Items appear here once transactions are added.'
         }
         actions={
           session?.isOwner ? (

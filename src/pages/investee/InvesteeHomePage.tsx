@@ -1,5 +1,5 @@
 import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
-import { Card, Chip, Typography } from '@mui/material';
+import { Card, Typography } from '@mui/material';
 import { EmptyState } from '../../components/layout/EmptyState';
 import { PageHeader } from '../../components/layout/PageHeader';
 
@@ -7,11 +7,7 @@ import { PageHeader } from '../../components/layout/PageHeader';
 export function InvesteeHomePage() {
   return (
     <>
-      <PageHeader
-        title="Your transactions"
-        description="A read-only view of your own transactions, how they are performing against milestones, and what is due."
-        action={<Chip color="primary" variant="outlined" label="Read-only portal" />}
-      />
+      <PageHeader title="Your transactions" description="A read-only view of your own transactions, how they are performing against milestones, and what is due." />
       <EmptyState
         icon={<InboxOutlinedIcon />}
         title="No transactions yet"

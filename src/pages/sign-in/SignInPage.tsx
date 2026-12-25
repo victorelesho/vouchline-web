@@ -51,7 +51,7 @@ export function SignInPage() {
   });
 
   return (
-    <AuthLayout title="Sign in" subtitle="Use the email address your invitation was sent to.">
+    <AuthLayout title="Sign in" subtitle="Welcome back. Use your Vouchline account to continue.">
       {lostMessage ? <Alert severity="warning">{lostMessage}</Alert> : null}
       {notice ? <Alert severity="success">{NOTICE_TEXT[notice]}</Alert> : null}
       {error ? <Alert severity="error">{error}</Alert> : null}

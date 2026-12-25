@@ -28,7 +28,7 @@ export function ForgotPasswordPage() {
   });
 
   return (
-    <AuthLayout title="Forgot your password?" subtitle="Enter your email. If an account exists, we send an 8-digit code that works for 15 minutes.">
+    <AuthLayout title="Forgot password" subtitle="Enter your email. If an account exists, we send an 8-digit code that works for 15 minutes.">
       {error ? <Alert severity="error">{error}</Alert> : null}
       <Box
         component="form"

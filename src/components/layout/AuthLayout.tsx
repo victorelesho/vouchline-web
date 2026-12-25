@@ -1,6 +1,6 @@
 import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
 import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined';
-import { Box, Card, IconButton, Typography } from '@mui/material';
+import { Box, IconButton, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
 import { useThemeMode } from '../../theme';
 import { Logo } from '../logo/Logo';
@@ -21,7 +21,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
           flex: { md: '1 1 40%' },
           bgcolor: 'primary.dark',
           color: 'common.white',
-          p: { xs: 2.5, md: 5.5 },
+          p: { xs: 2.5, md: 6 },
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
@@ -29,15 +29,13 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
         }}
       >
         <Logo size={40} tone="onBrand" />
-        <Box sx={{ display: { xs: 'none', md: 'flex' }, flexDirection: 'column', gap: 2, maxWidth: 420 }}>
-          <Typography component="p" sx={{ fontSize: 34, lineHeight: 1.25, fontWeight: 650, letterSpacing: '-0.01em' }}>
-            Independent monitoring of trade transactions.
+        <Typography component="p" sx={{ display: { xs: 'none', md: 'block' }, fontSize: '1.625rem', lineHeight: 1.3, fontWeight: 700, letterSpacing: '-0.01em', maxWidth: 380 }}>
+          Independent monitoring of trade transactions.
+          <Typography component="span" sx={{ display: 'block', mt: 1.5, fontSize: '0.9375rem', fontWeight: 500, opacity: 0.85, letterSpacing: 0 }}>
+            Verified records, shared with the investors and investees who rely on them.
           </Typography>
-          <Typography sx={{ fontSize: 17, opacity: 0.9 }}>
-            Verified records, shared with the investors and investees who need them.
-          </Typography>
-        </Box>
-        <Typography variant="body2" sx={{ display: { xs: 'none', md: 'block' }, opacity: 0.85 }}>
+        </Typography>
+        <Typography variant="body2" sx={{ display: { xs: 'none', md: 'block' }, opacity: 0.8 }}>
           Accounts are created by invitation only.
         </Typography>
       </Box>
@@ -49,7 +47,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
         >
           {mode === 'dark' ? <LightModeOutlinedIcon color="inherit" /> : <DarkModeOutlinedIcon color="inherit" />}
         </IconButton>
-        <Card sx={{ width: '100%', maxWidth: 440, p: { xs: 2.5, sm: 3.5 }, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+        <Box sx={{ width: '100%', maxWidth: 380, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
           <Box>
             <Typography variant="h1" component="h1">
               {title}
@@ -61,7 +59,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
             ) : null}
           </Box>
           {children}
-        </Card>
+        </Box>
       </Box>
     </Box>
   );

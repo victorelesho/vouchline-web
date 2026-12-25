@@ -1,5 +1,4 @@
 import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
-import { Chip } from '@mui/material';
 import { EmptyState } from '../../components/layout/EmptyState';
 import { PageHeader } from '../../components/layout/PageHeader';
 
@@ -7,15 +6,11 @@ import { PageHeader } from '../../components/layout/PageHeader';
 export function InvestorHomePage() {
   return (
     <>
-      <PageHeader
-        title="Portfolio"
-        description="A read-only view of the transactions you hold a position in. You never see another investor's position."
-        action={<Chip color="primary" variant="outlined" label="Read-only portal" />}
-      />
+      <PageHeader title="Portfolio" description="A read-only view of the transactions you hold a position in. You never see the positions of other investors." />
       <EmptyState
         icon={<InboxOutlinedIcon />}
         title="No transactions yet"
-        text="Transactions you have a position in, with published reports and evidence, appear here once Vouchline adds them to your account."
+        text="Transactions you hold a position in, with their published reports and evidence, appear here once Vouchline adds them to your account."
       />
     </>
   );

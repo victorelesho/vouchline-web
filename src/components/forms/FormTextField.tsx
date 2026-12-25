@@ -1,7 +1,9 @@
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import MailOutlinedIcon from '@mui/icons-material/MailOutlined';
-import { Box, FormHelperText, InputAdornment, OutlinedInput } from '@mui/material';
-import { useId } from 'react';
+import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
+import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
+import { Box, FormHelperText, IconButton, InputAdornment, OutlinedInput } from '@mui/material';
+import { useId, useState } from 'react';
 import { useController, type Control, type FieldPath, type FieldValues } from 'react-hook-form';
 import { FieldLabel } from './FieldLabel';
 
@@ -39,6 +41,7 @@ export function FormTextField<T extends FieldValues>({
   autoFocus,
 }: FormTextFieldProps<T>) {
   const id = useId();
+  const [revealed, setRevealed] = useState(false);
   const { field, fieldState } = useController({ control, name });
   const error = fieldState.error?.message;
   const startIcon = kind === 'email' ? <MailOutlinedIcon /> : kind === 'password' ? <LockOutlinedIcon /> : null;
@@ -50,7 +53,7 @@ export function FormTextField<T extends FieldValues>({
         id={id}
         size="small"
         fullWidth
-        type={kind === 'password' ? 'password' : kind === 'email' ? 'email' : kind === 'tel' ? 'tel' : 'text'}
+        type={kind === 'password' ? (revealed ? 'text' : 'password') : kind === 'email' ? 'email' : kind === 'tel' ? 'tel' : 'text'}
         name={field.name}
         value={field.value ?? ''}
         onChange={field.onChange}
@@ -61,6 +64,22 @@ export function FormTextField<T extends FieldValues>({
         readOnly={readOnly}
         autoFocus={autoFocus}
         startAdornment={startIcon ? <InputAdornment position="start">{startIcon}</InputAdornment> : undefined}
+        endAdornment={
+          kind === 'password' ? (
+            <InputAdornment position="end">
+              <IconButton
+                edge="end"
+                size="small"
+                aria-label={revealed ? 'Hide password' : 'Show password'}
+                aria-pressed={revealed}
+                onClick={() => setRevealed((value) => !value)}
+                onMouseDown={(event) => event.preventDefault()}
+              >
+                {revealed ? <VisibilityOffOutlinedIcon /> : <VisibilityOutlinedIcon />}
+              </IconButton>
+            </InputAdornment>
+          ) : undefined
+        }
         inputProps={{
           inputMode: inputMode ?? KEYBOARD[kind],
           autoComplete: autoComplete ?? (kind === 'email' ? 'email' : 'off'),

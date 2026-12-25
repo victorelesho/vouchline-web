@@ -55,7 +55,8 @@ export const routes: RouteObject[] = [
               {
                 lazy: lazyPage(() => import('./pages/management/ManagementLayout'), 'ManagementLayout'),
                 children: [
-                  { index: true, lazy: lazyPage(() => import('./pages/management/work-queue/WorkQueuePage'), 'WorkQueuePage') },
+                  { index: true, lazy: lazyPage(() => import('./pages/management/dashboard/DashboardPage'), 'DashboardPage') },
+                  { path: 'work-queue', lazy: lazyPage(() => import('./pages/management/work-queue/WorkQueuePage'), 'WorkQueuePage') },
                   account,
                   {
                     element: <RequireVouchlineOwner />,

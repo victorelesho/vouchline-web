@@ -52,12 +52,8 @@ export function AcceptInvitationPage() {
   const complete = Boolean(link.email && link.code);
 
   return (
-    <AuthLayout title="Welcome to Vouchline" subtitle="Choose a password to activate your account.">
-      {complete ? (
-        <Alert severity="info">Your email and invitation code were filled in from the link, so you do not type them.</Alert>
-      ) : (
-        <Alert severity="warning">This link is incomplete. Type your email and the invitation code from the email.</Alert>
-      )}
+    <AuthLayout title="Welcome to Vouchline" subtitle="Choose a password to activate your account. Only you will know it.">
+      {complete ? null : <Alert severity="warning">This link is incomplete. Enter your email and the code from the email.</Alert>}
       {error ? <Alert severity="error">{error}</Alert> : null}
       <Box
         component="form"
@@ -70,14 +66,14 @@ export function AcceptInvitationPage() {
       >
         <FormTextField control={control} name="email" label="Email" kind="email" required readOnly={Boolean(link.email)} autoComplete="username" />
         {link.code ? null : <FormTextField control={control} name="code" label="Invitation code" required placeholder="ABCDE-12345" autoFocus />}
-        <FormTextField control={control} name="newPassword" label="New password" kind="password" required autoComplete="new-password" help={`${PASSWORD_HELP} Only you will know it; Vouchline never sees or sets it.`} />
+        <FormTextField control={control} name="newPassword" label="New password" kind="password" required autoComplete="new-password" help={PASSWORD_HELP} />
         <FormTextField control={control} name="confirmPassword" label="Confirm password" kind="password" required autoComplete="new-password" />
         <Button type="submit" variant="contained" size="large" fullWidth disabled={mutation.isPending}>
-          {mutation.isPending ? 'Saving…' : 'Set password and continue'}
+          {mutation.isPending ? 'Saving…' : 'Activate account'}
         </Button>
       </Box>
-      <Typography variant="body2" color="text.secondary">
-        Link expired or code used up? Ask Vouchline to send your invitation again. Invitations last 72 hours.{' '}
+      <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
+        Invitations last 72 hours. If yours has expired, ask Vouchline to send it again.{' '}
         <Link component={RouterLink} to="/sign-in" underline="hover">
           Already set up? Sign in
         </Link>

@@ -1,5 +1,7 @@
-import { Box, OutlinedInput } from '@mui/material';
+import { Box } from '@mui/material';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { useId } from 'react';
+import { fromPickerDay, toPickerDay } from './calendar-day';
 import { FieldLabel } from './FieldLabel';
 
 interface DateFieldProps {
@@ -9,32 +11,25 @@ interface DateFieldProps {
   onChange: (value: string | undefined) => void;
 }
 
-/** The picker's text is `YYYY-MM-DD`; the day is read from its own parts, never through the device's zone. */
-function toCalendarDate(picked: string): string | undefined {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(picked);
-  if (!match) return undefined;
-  const [, year, month, day] = match;
-  return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day))).toISOString();
-}
-
 /**
- * The one date picker (CLAUDE.md sec. 5.8). It builds a calendar date from the
- * picked year, month and day as UTC midnight, never from local midnight. It uses the
- * device's own date picker, which is also the native sheet on a phone.
+ * The one date picker (CLAUDE.md sec. 5.8): MUI's DatePicker, with the label above the input like
+ * every other field. It builds a calendar date from the picked year, month and day as UTC
+ * midnight, never from local midnight (see `calendar-day.ts`). On a phone MUI opens it as a
+ * full-screen dialog.
  */
 export function DateField({ label, value, onChange }: DateFieldProps) {
   const id = useId();
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, minWidth: { sm: 180 } }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, width: { sm: 180 }, flex: 'none' }}>
       <FieldLabel htmlFor={id} label={label} />
-      <OutlinedInput
-        id={id}
-        size="small"
-        fullWidth
-        type="date"
-        value={value ? value.slice(0, 10) : ''}
-        onChange={(event) => onChange(toCalendarDate(event.target.value))}
-        inputProps={{ 'aria-label': label }}
+      <DatePicker
+        value={toPickerDay(value)}
+        onChange={(picked) => onChange(fromPickerDay(picked))}
+        format="DD/MM/YYYY"
+        slotProps={{
+          textField: { id, size: 'small', fullWidth: true },
+          field: { clearable: true, onClear: () => onChange(undefined) },
+        }}
       />
     </Box>
   );

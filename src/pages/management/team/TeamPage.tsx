@@ -1,13 +1,17 @@
 import PersonAddOutlinedIcon from '@mui/icons-material/Add';
+import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
+import ForwardToInboxOutlinedIcon from '@mui/icons-material/ForwardToInboxOutlined';
+import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
+import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
 import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
+import PersonOffOutlinedIcon from '@mui/icons-material/PersonOffOutlined';
 import { Alert, Button } from '@mui/material';
 import { useState } from 'react';
 import { describeError } from '../../../components/http';
 import { ConfirmDialog } from '../../../components/layout/ConfirmDialog';
-import { DataList, type Column } from '../../../components/layout/DataList';
-import { EmptyState } from '../../../components/layout/EmptyState';
+import { DataView, type Column, type RowAction } from '../../../components/layout/DataView';
+import { RefreshButton } from '../../../components/layout/RefreshButton';
 import { FilterChips } from '../../../components/layout/FilterChips';
-import { LoadMore } from '../../../components/layout/LoadMore';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { StatusChip, type StatusTone } from '../../../components/layout/StatusChip';
 import { useInfiniteQuery, useMutation, useQueryClient } from '../../../components/query';
@@ -15,17 +19,18 @@ import { notify } from '../../../components/toast';
 import type { Member } from '../../../entities/team/member.interface';
 import { MemberStatus } from '../../../entities/team/member-status.enum';
 import { personName } from '../../../entities/team/person-name';
-import { TEAM_PAGE_SIZE, teamService } from '../../../entities/team/team.service';
+import { teamService } from '../../../entities/team/team.service';
+import { Secondary } from '../../../components/layout/Secondary';
 import { ChangeRoleDialog } from './ChangeRoleDialog';
 import { InviteMemberDialog } from './InviteMemberDialog';
 
 type Filter = 'ALL' | MemberStatus;
 
-const FILTERS: { value: Filter; label: string }[] = [
-  { value: 'ALL', label: 'All' },
-  { value: MemberStatus.Active, label: 'Active' },
-  { value: MemberStatus.Invited, label: 'Invited' },
-  { value: MemberStatus.Deactivated, label: 'Deactivated' },
+const FILTERS = [
+  { value: 'ALL' as Filter, label: 'All' },
+  { value: MemberStatus.Active as Filter, label: 'Active', tone: 'success' as const },
+  { value: MemberStatus.Invited as Filter, label: 'Invited', tone: 'warning' as const },
+  { value: MemberStatus.Deactivated as Filter, label: 'Deactivated', tone: 'neutral' as const },
 ];
 
 const STATUS: Record<MemberStatus, { label: string; tone: StatusTone }> = {
@@ -46,20 +51,20 @@ export function TeamPage() {
   const [inviting, setInviting] = useState(false);
   const [roleFor, setRoleFor] = useState<Member | null>(null);
   const [pending, setPending] = useState<Pending>(null);
+  const [pageSize, setPageSize] = useState(25);
 
   const query = useInfiniteQuery({
-    queryKey: ['team', filter],
+    queryKey: ['team', filter, pageSize],
     initialPageParam: 0,
     queryFn: ({ pageParam }) =>
-      teamService.list({ skip: pageParam, limit: TEAM_PAGE_SIZE, status: filter === 'ALL' ? undefined : filter }),
+      teamService.list({ skip: pageParam, limit: pageSize, status: filter === 'ALL' ? undefined : filter }),
     getNextPageParam: (last, pages) => {
       const loaded = pages.reduce((sum, page) => sum + page.items.length, 0);
       return loaded < last.total ? loaded : undefined;
     },
   });
 
-  const members = query.data?.pages.flatMap((page) => page.items) ?? [];
-  const total = query.data?.pages[0]?.total ?? 0;
+  const pages = query.data?.pages.map((page) => page.items) ?? [];
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['team'] });
 
   const act = useMutation({
@@ -86,7 +91,7 @@ export function TeamPage() {
 
   const columns: Column<Member>[] = [
     {
-      key: 'name',
+      key: 'name', flex: 1.4, minWidth: 240,
       header: 'Name',
       cell: (m) => (
         <>
@@ -95,76 +100,70 @@ export function TeamPage() {
         </>
       ),
     },
-    { key: 'email', header: 'Email', cell: (m) => m.email },
-    { key: 'role', header: 'Role', cell: (m) => m.roleName ?? (m.isOwner ? 'Owner' : '—') },
-    { key: 'status', header: 'Status', cell: (m) => <StatusChip {...STATUS[m.status]} /> },
+    { key: 'email', header: 'Email', flex: 1.8, minWidth: 280, cell: (m) => <Secondary>{m.email}</Secondary> },
+    { key: 'role', header: 'Role', flex: 0.8, cell: (m) => m.roleName ?? (m.isOwner ? 'Owner' : '—') },
+    { key: 'status', header: 'Status', flex: 0.8, cell: (m) => <StatusChip {...STATUS[m.status]} /> },
   ];
 
-  const actions = (m: Member) => {
-    if (m.isOwner) return null;
+  const actions = (m: Member): RowAction[] => {
+    if (m.isOwner) return [];
     if (m.status === MemberStatus.Invited) {
-      return (
-        <>
-          <Button size="small" onClick={() => act.mutate({ work: () => teamService.resend(m._id), done: 'Invitation sent again.' })}>
-            Resend
-          </Button>
-          <Button size="small" color="error" onClick={() => setPending({ kind: 'cancel', member: m })}>
-            Cancel invitation
-          </Button>
-        </>
-      );
+      return [
+        { label: 'Resend invitation', icon: <ForwardToInboxOutlinedIcon />, onClick: () => act.mutate({ work: () => teamService.resend(m._id), done: 'Invitation sent again.' }) },
+        { label: 'Cancel invitation', icon: <CancelOutlinedIcon color="error" />, danger: true, onClick: () => setPending({ kind: 'cancel', member: m }) },
+      ];
     }
     if (m.status === MemberStatus.Active) {
-      return (
-        <>
-          <Button size="small" onClick={() => setRoleFor(m)}>
-            Change role
-          </Button>
-          <Button size="small" color="error" onClick={() => setPending({ kind: 'deactivate', member: m })}>
-            Deactivate
-          </Button>
-        </>
-      );
+      return [
+        { label: 'Change role', icon: <ManageAccountsOutlinedIcon />, onClick: () => setRoleFor(m) },
+        { label: 'Deactivate', icon: <PersonOffOutlinedIcon color="error" />, danger: true, onClick: () => setPending({ kind: 'deactivate', member: m }) },
+      ];
     }
-    return (
-      <Button size="small" onClick={() => act.mutate({ work: () => teamService.reactivate(m._id), done: 'Access restored.' })}>
-        Reactivate
-      </Button>
-    );
+    return [{ label: 'Reactivate', icon: <HowToRegOutlinedIcon />, onClick: () => act.mutate({ work: () => teamService.reactivate(m._id), done: 'Access restored.' }) }];
   };
 
   return (
     <>
       <PageHeader
         title="Team"
-        description="The Vouchline staff who monitor and verify. Each person gets one role, which decides what they can do."
+        icon={<PeopleOutlinedIcon />}
+        description="Vouchline staff who monitor and verify. Each person holds one role, which decides what they can do."
         action={
           <Button variant="contained" startIcon={<PersonAddOutlinedIcon color="inherit" />} onClick={() => setInviting(true)}>
             Invite team member
           </Button>
         }
       />
-      <FilterChips label="Filter by status" options={FILTERS} value={filter} onChange={setFilter} />
       {query.isError ? <Alert severity="error">{describeError(query.error)}</Alert> : null}
-      {!query.isPending && !query.isError && members.length === 0 ? (
-        <EmptyState
-          icon={<PeopleOutlinedIcon />}
-          title={filter === 'ALL' ? 'No team members yet' : 'No one here'}
-          text={filter === 'ALL' ? 'Invite your first staff member. They get an email to set their own password.' : 'No team members have this status.'}
-        />
-      ) : (
-        <DataList label="Team members" columns={columns} rows={members} getKey={(m) => m._id} actions={actions} loading={query.isPending} />
-      )}
-      {members.length > 0 ? (
-        <LoadMore shown={members.length} total={total} hasMore={Boolean(query.hasNextPage)} loading={query.isFetchingNextPage} onLoadMore={() => void query.fetchNextPage()} />
-      ) : null}
+      <DataView
+        label="Team members"
+        columns={columns}
+        getKey={(m) => m._id}
+        actions={actions}
+        pages={pages}
+        total={query.data?.pages[0]?.total}
+        hasNextPage={Boolean(query.hasNextPage)}
+        loading={query.isPending}
+        fetchingNext={query.isFetchingNextPage}
+        onLoadNext={() => void query.fetchNextPage()}
+        pageSize={pageSize}
+        onPageSizeChange={setPageSize}
+        resetKey={`${filter}-${pageSize}`}
+        toolbar={
+          <>
+            <FilterChips label="Filter by status" options={FILTERS} value={filter} onChange={setFilter} />
+            <RefreshButton onClick={() => void query.refetch()} busy={query.isFetching} />
+          </>
+        }
+        emptyText={filter === 'ALL' ? 'No team members yet. Invite your first staff member.' : 'No team members have this status.'}
+      />
 
       <InviteMemberDialog open={inviting} onClose={() => setInviting(false)} onInvited={() => void refresh()} />
       <ChangeRoleDialog member={roleFor} onClose={() => setRoleFor(null)} onChanged={() => void refresh()} />
       <ConfirmDialog
         open={pending?.kind === 'cancel'}
         title="Cancel this invitation?"
-        text={pending ? `${personName(pending.member)} will no longer be able to use the invitation link. You can invite them again later.` : ''}
+        text={pending ? `The link for ${personName(pending.member)} stops working. You can invite them again later.` : ''}
         confirmLabel="Cancel invitation"
         busy={act.isPending}
         onClose={() => setPending(null)}
@@ -173,7 +172,7 @@ export function TeamPage() {
       <ConfirmDialog
         open={pending?.kind === 'deactivate'}
         title="Deactivate this person?"
-        text={pending ? `${personName(pending.member)} is signed out everywhere now and cannot sign in until you reactivate them.` : ''}
+        text={pending ? `${personName(pending.member)} is signed out everywhere and cannot sign in until reactivated.` : ''}
         confirmLabel="Deactivate"
         busy={act.isPending}
         onClose={() => setPending(null)}

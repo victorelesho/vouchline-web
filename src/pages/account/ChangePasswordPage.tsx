@@ -44,7 +44,7 @@ export function ChangePasswordPage() {
 
   return (
     <>
-      <PageHeader title="Account" description={session ? `${session.firstName} ${session.lastName} · ${session.email}` : undefined} />
+      <PageHeader title="Account" description={session ? `Signed in as ${session.firstName} ${session.lastName} · ${session.email}` : undefined} />
       <Card sx={{ p: { xs: 2.5, sm: 3 }, maxWidth: 520 }}>
         <Box
           component="form"

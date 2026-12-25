@@ -60,7 +60,7 @@ export function CreateOrganizationDialog({ open, onClose, onCreated }: Props) {
   });
 
   return (
-    <ResponsiveDialog open={open} onClose={close} title="Create organization" description="Its owner gets an email to set a password and then manages their own people.">
+    <ResponsiveDialog open={open} onClose={close} title="Create organization" description="Its owner gets an email to set a password, then manages their own people.">
       {error ? <Alert severity="error">{error}</Alert> : null}
       <Box
         component="form"
@@ -77,7 +77,7 @@ export function CreateOrganizationDialog({ open, onClose, onCreated }: Props) {
           name="domain"
           label="Type"
           required
-          help="Investors see the transactions they hold. Investees see their own transactions."
+          help="Investors see the transactions they hold. Investees see their own."
           options={[
             { value: '', label: 'Choose a type' },
             { value: ExternalDomain.Investor, label: 'Investor' },

@@ -1,21 +1,26 @@
 import AddIcon from '@mui/icons-material/Add';
 import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
+import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
+import ForwardToInboxOutlinedIcon from '@mui/icons-material/ForwardToInboxOutlined';
+import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
+import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined';
+import PersonOffOutlinedIcon from '@mui/icons-material/PersonOffOutlined';
 import { Alert, Button } from '@mui/material';
 import { useState } from 'react';
 import { describeError } from '../../../components/http';
 import { ConfirmDialog } from '../../../components/layout/ConfirmDialog';
-import { DataList, type Column } from '../../../components/layout/DataList';
-import { EmptyState } from '../../../components/layout/EmptyState';
+import { DataView, type Column, type RowAction } from '../../../components/layout/DataView';
+import { RefreshButton } from '../../../components/layout/RefreshButton';
 import { FilterChips } from '../../../components/layout/FilterChips';
-import { LoadMore } from '../../../components/layout/LoadMore';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { StatusChip, type StatusTone } from '../../../components/layout/StatusChip';
 import { useInfiniteQuery, useMutation, useQueryClient } from '../../../components/query';
 import { notify } from '../../../components/toast';
 import { ExternalDomain, type Organization } from '../../../entities/organization/organization.interface';
-import { ORGANIZATION_PAGE_SIZE, organizationService } from '../../../entities/organization/organization.service';
+import { organizationService } from '../../../entities/organization/organization.service';
 import { MemberStatus } from '../../../entities/team/member-status.enum';
 import { personName } from '../../../entities/team/person-name';
+import { Secondary } from '../../../components/layout/Secondary';
 import { CreateOrganizationDialog } from './CreateOrganizationDialog';
 import { InviteOwnerDialog } from './InviteOwnerDialog';
 
@@ -42,19 +47,19 @@ export function OrganizationsPage() {
   const [creating, setCreating] = useState(false);
   const [inviteFor, setInviteFor] = useState<Organization | null>(null);
   const [pending, setPending] = useState<Pending>(null);
+  const [pageSize, setPageSize] = useState(25);
 
   const query = useInfiniteQuery({
-    queryKey: ['organizations', filter],
+    queryKey: ['organizations', filter, pageSize],
     initialPageParam: 0,
     queryFn: ({ pageParam }) =>
-      organizationService.list({ skip: pageParam, limit: ORGANIZATION_PAGE_SIZE, domain: filter === 'ALL' ? undefined : filter }),
+      organizationService.list({ skip: pageParam, limit: pageSize, domain: filter === 'ALL' ? undefined : filter }),
     getNextPageParam: (last, pages) => {
       const loaded = pages.reduce((sum, page) => sum + page.items.length, 0);
       return loaded < last.total ? loaded : undefined;
     },
   });
-  const rows = query.data?.pages.flatMap((page) => page.items) ?? [];
-  const total = query.data?.pages[0]?.total ?? 0;
+  const pages = query.data?.pages.map((page) => page.items) ?? [];
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['organizations'] });
 
   const act = useMutation({
@@ -77,11 +82,11 @@ export function OrganizationsPage() {
 
   const columns: Column<Organization>[] = [
     { key: 'name', header: 'Organization', cell: (o) => o.name },
-    { key: 'type', header: 'Type', cell: (o) => (o.domain === ExternalDomain.Investor ? 'Investor' : 'Investee') },
+    { key: 'type', header: 'Type', cell: (o) => <Secondary>{o.domain === ExternalDomain.Investor ? 'Investor' : 'Investee'}</Secondary> },
     {
       key: 'owner',
-      header: 'Owner',
-      cell: (o) => (o.owner ? `${personName(o.owner)} · ${o.owner.email}` : 'No owner yet'),
+      header: 'Owner', flex: 2.2, minWidth: 320,
+      cell: (o) => (o.owner ? <>{personName(o.owner)} <Secondary>· {o.owner.email}</Secondary></> : <Secondary>No owner yet</Secondary>),
     },
     {
       key: 'status',
@@ -90,44 +95,23 @@ export function OrganizationsPage() {
     },
   ];
 
-  const actions = (o: Organization) => {
-    if (!o.owner) {
-      return (
-        <Button size="small" onClick={() => setInviteFor(o)}>
-          Invite owner
-        </Button>
-      );
-    }
+  const actions = (o: Organization): RowAction[] => {
+    if (!o.owner) return [{ label: 'Invite owner', icon: <PersonAddAltOutlinedIcon />, onClick: () => setInviteFor(o) }];
     if (o.owner.status === MemberStatus.Invited) {
-      return (
-        <>
-          <Button size="small" onClick={() => act.mutate({ work: () => organizationService.resendOwnerInvitation(o._id), done: 'Invitation sent again.' })}>
-            Resend
-          </Button>
-          <Button size="small" color="error" onClick={() => setPending({ kind: 'cancel', organization: o })}>
-            Cancel invitation
-          </Button>
-        </>
-      );
+      return [
+        { label: 'Resend invitation', icon: <ForwardToInboxOutlinedIcon />, onClick: () => act.mutate({ work: () => organizationService.resendOwnerInvitation(o._id), done: 'Invitation sent again.' }) },
+        { label: 'Cancel invitation', icon: <CancelOutlinedIcon color="error" />, danger: true, onClick: () => setPending({ kind: 'cancel', organization: o }) },
+      ];
     }
-    if (o.owner.status === MemberStatus.Active) {
-      return (
-        <Button size="small" color="error" onClick={() => setPending({ kind: 'deactivate', organization: o })}>
-          Deactivate owner
-        </Button>
-      );
-    }
-    return (
-      <Button size="small" onClick={() => act.mutate({ work: () => organizationService.reactivateOwner(o._id), done: 'Owner reactivated.' })}>
-        Reactivate owner
-      </Button>
-    );
+    if (o.owner.status === MemberStatus.Active) return [{ label: 'Deactivate owner', icon: <PersonOffOutlinedIcon color="error" />, danger: true, onClick: () => setPending({ kind: 'deactivate', organization: o }) }];
+    return [{ label: 'Reactivate owner', icon: <HowToRegOutlinedIcon />, onClick: () => act.mutate({ work: () => organizationService.reactivateOwner(o._id), done: 'Owner reactivated.' }) }];
   };
 
   return (
     <>
       <PageHeader
         title="Organizations"
+        icon={<BusinessOutlinedIcon />}
         description="Investors and investees. Each has one owner, who manages their own people."
         action={
           <Button variant="contained" startIcon={<AddIcon color="inherit" />} onClick={() => setCreating(true)}>
@@ -135,23 +119,36 @@ export function OrganizationsPage() {
           </Button>
         }
       />
-      <FilterChips label="Filter by type" options={FILTERS} value={filter} onChange={setFilter} />
       {query.isError ? <Alert severity="error">{describeError(query.error)}</Alert> : null}
-      {!query.isPending && !query.isError && rows.length === 0 ? (
-        <EmptyState icon={<BusinessOutlinedIcon />} title="No organizations yet" text="Create the first investor or investee. Its owner gets an email to set a password." />
-      ) : (
-        <DataList label="Organizations" columns={columns} rows={rows} getKey={(o) => o._id} actions={actions} loading={query.isPending} />
-      )}
-      {rows.length > 0 ? (
-        <LoadMore shown={rows.length} total={total} hasMore={Boolean(query.hasNextPage)} loading={query.isFetchingNextPage} onLoadMore={() => void query.fetchNextPage()} />
-      ) : null}
+      <DataView
+        label="Organizations"
+        columns={columns}
+        getKey={(o) => o._id}
+        actions={actions}
+        pages={pages}
+        total={query.data?.pages[0]?.total}
+        hasNextPage={Boolean(query.hasNextPage)}
+        loading={query.isPending}
+        fetchingNext={query.isFetchingNextPage}
+        onLoadNext={() => void query.fetchNextPage()}
+        pageSize={pageSize}
+        onPageSizeChange={setPageSize}
+        resetKey={`${filter}-${pageSize}`}
+        toolbar={
+          <>
+            <FilterChips label="Filter by type" options={FILTERS} value={filter} onChange={setFilter} />
+            <RefreshButton onClick={() => void query.refetch()} busy={query.isFetching} />
+          </>
+        }
+        emptyText={filter === 'ALL' ? 'No organizations yet. Create the first investor or investee.' : 'No organizations of this type.'}
+      />
 
       <CreateOrganizationDialog open={creating} onClose={() => setCreating(false)} onCreated={() => void refresh()} />
       <InviteOwnerDialog organization={inviteFor} onClose={() => setInviteFor(null)} onInvited={() => void refresh()} />
       <ConfirmDialog
         open={pending?.kind === 'cancel'}
         title="Cancel the owner's invitation?"
-        text="The invitation link stops working. You can invite a new owner afterwards."
+        text="The link stops working. You can invite a new owner afterwards."
         confirmLabel="Cancel invitation"
         busy={act.isPending}
         onClose={() => setPending(null)}
@@ -160,7 +157,7 @@ export function OrganizationsPage() {
       <ConfirmDialog
         open={pending?.kind === 'deactivate'}
         title="Deactivate this owner?"
-        text="They are signed out everywhere and cannot sign in until you reactivate them."
+        text="They are signed out everywhere and cannot sign in until reactivated."
         confirmLabel="Deactivate"
         busy={act.isPending}
         onClose={() => setPending(null)}
