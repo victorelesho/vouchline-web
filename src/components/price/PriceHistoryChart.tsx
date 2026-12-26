@@ -1,4 +1,4 @@
-import { Box, Typography, useTheme } from '@mui/material';
+import { Box, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { axisClasses } from '@mui/x-charts/ChartsAxis';
 import { LineChart } from '@mui/x-charts/LineChart';
 import type { MarketPrice } from '../../entities/price/price.interface';
@@ -15,6 +15,7 @@ const CHART_HEIGHT = 200;
  */
 export function PriceHistoryChart({ price }: { price: MarketPrice }) {
   const theme = useTheme();
+  const phone = useMediaQuery(theme.breakpoints.down('sm'));
   const { exponents } = useMoneyExponents();
   const points = price.history;
   if (points.length === 0) {
@@ -30,7 +31,8 @@ export function PriceHistoryChart({ price }: { price: MarketPrice }) {
   const colors = [theme.palette.primary.main, theme.palette.secondary.main, theme.palette.text.secondary];
   const currency = points[0]!.price.currency;
   const show = (amount: number) => formatMoney({ amount, currency }, exponents);
-  const labelStep = Math.max(1, Math.ceil(dates.length / 5));
+  // A phone has less width, so fewer dates are named along the bottom and the money labels take less room.
+  const labelStep = Math.max(1, Math.ceil(dates.length / (phone ? 3 : 5)));
   const first = dates[0]!;
   const last = dates[dates.length - 1]!;
 
@@ -49,7 +51,7 @@ export function PriceHistoryChart({ price }: { price: MarketPrice }) {
       <LineChart
         height={CHART_HEIGHT}
         xAxis={[{ scaleType: 'point', data: dates, disableLine: true, disableTicks: true, tickLabelInterval: (_value: string, index: number) => index % labelStep === 0, valueFormatter: (value: string) => formatCalendarDate(value) }]}
-        yAxis={[{ valueFormatter: (value: number | null) => (value === null ? '' : show(value)), width: 96, disableLine: true, disableTicks: true }]}
+        yAxis={[{ valueFormatter: (value: number | null) => (value === null ? '' : show(value)), width: phone ? 76 : 96, disableLine: true, disableTicks: true }]}
         series={labels.map((label, index) => ({
           id: label,
           label,

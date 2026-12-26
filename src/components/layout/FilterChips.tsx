@@ -19,7 +19,8 @@ interface FilterChipsProps<V extends string> {
 /** Tabs for one choice of filter. The chosen one sits on a soft wash and carries `aria-pressed`. */
 export function FilterChips<V extends string>({ label, options, value, onChange }: FilterChipsProps<V>) {
   return (
-    <Box role="group" aria-label={label} sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+    // On a phone the chips stay on one line and slide sideways if they do not fit, never wrapping onto several lines.
+    <Box role="group" aria-label={label} sx={{ display: 'flex', gap: 0.5, flexWrap: { xs: 'nowrap', sm: 'wrap' }, overflowX: { xs: 'auto', sm: 'visible' }, minWidth: 0 }}>
       {options.map((option) => {
         const selected = option.value === value;
         const tone = option.tone ?? 'primary';
@@ -31,7 +32,8 @@ export function FilterChips<V extends string>({ label, options, value, onChange 
             sx={(theme) => {
               const color = tone === 'neutral' ? theme.palette.text.secondary : theme.palette[tone].main;
               return {
-                minHeight: 36,
+                minHeight: { xs: 44, sm: 36 },
+                flexShrink: 0,
                 px: 1.75,
                 borderRadius: 1,
                 fontWeight: 600,

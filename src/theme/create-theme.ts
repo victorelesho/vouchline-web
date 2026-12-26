@@ -57,7 +57,8 @@ export function createAppTheme(mode: PaletteMode, brand: BrandColors = BRAND_COL
         styleOverrides: {
           body: { WebkitTextSizeAdjust: '100%' },
           // The page's scrollbar space is always there (its track is see-through), so the page never gets narrower when content grows.
-          html: { overflowY: 'scroll' },
+          // On a phone every size in rem grows by about 7% (body text 14px to 15px), the one setting that makes the whole app read comfortably there.
+          html: { overflowY: 'scroll', [base.breakpoints.down('sm')]: { fontSize: '107%' } },
           '*': { scrollbarWidth: 'thin', scrollbarColor: `${alpha(base.palette.text.primary, 0.25)} transparent` },
           '*::-webkit-scrollbar': { width: 6, height: 6 },
           '*::-webkit-scrollbar-track': { background: 'transparent' },
