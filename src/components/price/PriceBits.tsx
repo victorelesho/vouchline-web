@@ -1,5 +1,4 @@
 import { alpha, Box, Typography } from '@mui/material';
-import type { ReactNode } from 'react';
 import { PriceKind, PriceStatus, type CrossCheck, type MarketPrice, type Rate } from '../../entities/price/price.interface';
 import { formatCalendarDate, formatDateTime } from '../date-time';
 import { LabelledValue } from '../layout/LabelledValue';
@@ -26,17 +25,6 @@ export function PriceStatusChip({ status }: { status: PriceStatus }) {
 export function PriceLabel({ price }: { price: MarketPrice }) {
   if (!price.label || !price.kind) return null;
   return <StatusChip label={price.label} tone={KIND_TONE[price.kind]} />;
-}
-
-export function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <Box>
-      <Typography variant="body2" color="textSecondary">
-        {label}
-      </Typography>
-      <Box sx={{ fontWeight: 600 }}>{children}</Box>
-    </Box>
-  );
 }
 
 /** "1 USD = 1520.31 NGN" as the source wrote it, so the figure is never reworked in the browser. */
@@ -104,9 +92,13 @@ export function PriceBody({ price }: { price: MarketPrice }) {
             </LabelledValue>
           ) : null}
         </Box>
-        {price.crossCheck ? <CrossCheckNote crossCheck={price.crossCheck} /> : null}
       </Box>
       <PriceHistoryChart price={price} />
+      {price.crossCheck ? (
+        <Box sx={{ gridColumn: '1 / -1' }}>
+          <CrossCheckNote crossCheck={price.crossCheck} />
+        </Box>
+      ) : null}
     </Box>
   );
 }

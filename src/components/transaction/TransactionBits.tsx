@@ -1,8 +1,10 @@
-import { Box, Card, Skeleton, Typography } from '@mui/material';
+import { Box } from '@mui/material';
 import { StatusChip, type StatusTone } from '../layout/StatusChip';
 import { formatBasisPoints, formatVolume, useMoney } from '../money';
 import { formatCalendarDate } from '../date-time';
+import { LabelledValue } from '../layout/LabelledValue';
 import { Secondary } from '../layout/Secondary';
+import { StatTile } from '../layout/StatTile';
 import type { Exposure } from '../../entities/money/money.interface';
 import { TransactionStatus } from '../../entities/transaction/transaction-status.enum';
 import type { TransactionSummary } from '../../entities/transaction/transaction.interface';
@@ -29,42 +31,9 @@ export function TotalsCards({ totals, openAlertCount }: { totals: Exposure | und
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: `repeat(${showAlerts ? 4 : 3}, 1fr)` }, gap: 2 }}>
       {cards.map((card) => (
-        <Card key={card.label} sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-          <Typography variant="body2" color="textSecondary">
-            {card.label}
-          </Typography>
-          {card.value ? (
-            <Typography sx={{ fontSize: '1.5rem', fontWeight: 600, lineHeight: 1.2 }}>{format(card.value)}</Typography>
-          ) : (
-            <Skeleton width={160} height={40} />
-          )}
-          <Typography variant="body2" color="textSecondary">
-            {card.hint}
-          </Typography>
-        </Card>
+        <StatTile key={card.label} label={card.label} value={card.value ? format(card.value) : undefined} hint={card.hint} />
       ))}
-      {showAlerts ? (
-        <Card sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-          <Typography variant="body2" color="textSecondary">
-            Open alerts
-          </Typography>
-          <Typography sx={{ fontSize: '1.5rem', fontWeight: 600, lineHeight: 1.2 }}>{openAlertCount}</Typography>
-          <Typography variant="body2" color="textSecondary">
-            Risks Vouchline is following
-          </Typography>
-        </Card>
-      ) : null}
-    </Box>
-  );
-}
-
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, minWidth: 0 }}>
-      <Typography variant="body2" color="textSecondary">
-        {label}
-      </Typography>
-      <Box sx={{ overflowWrap: 'anywhere' }}>{children}</Box>
+      {showAlerts ? <StatTile label="Open alerts" value={openAlertCount} hint="Risks Vouchline is following" /> : null}
     </Box>
   );
 }
@@ -73,22 +42,22 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 export function TransactionFacts({ transaction }: { transaction: TransactionSummary }) {
   const { format } = useMoney();
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' }, gap: 2 }}>
-      <Fact label="Investee">{transaction.investeeName}</Fact>
-      <Fact label="Commodity">{transaction.commodityName}</Fact>
-      <Fact label="Activity">{transaction.activity}</Fact>
-      <Fact label="Start date">{formatCalendarDate(transaction.startDate)}</Fact>
-      <Fact label="Expected volume">{formatVolume(transaction.expectedVolume)}</Fact>
-      <Fact label="Shortfall threshold">{formatBasisPoints(transaction.shortfallThresholdBasisPoints)}</Fact>
-      <Fact label="Procurement price">
+    <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' }, gap: 2.5, columnGap: 3 }}>
+      <LabelledValue label="Investee">{transaction.investeeName}</LabelledValue>
+      <LabelledValue label="Commodity">{transaction.commodityName}</LabelledValue>
+      <LabelledValue label="Activity">{transaction.activity}</LabelledValue>
+      <LabelledValue label="Start date">{formatCalendarDate(transaction.startDate)}</LabelledValue>
+      <LabelledValue label="Expected volume">{formatVolume(transaction.expectedVolume)}</LabelledValue>
+      <LabelledValue label="Shortfall threshold">{formatBasisPoints(transaction.shortfallThresholdBasisPoints)}</LabelledValue>
+      <LabelledValue label="Procurement price">
         {format(transaction.procurementPrice)} <Secondary>per tonne</Secondary>
-      </Fact>
-      <Fact label="Projected selling price">
+      </LabelledValue>
+      <LabelledValue label="Projected selling price">
         {format(transaction.projectedSellingPrice)} <Secondary>per tonne</Secondary>
-      </Fact>
-      <Fact label="Status">
+      </LabelledValue>
+      <LabelledValue label="Status">
         <TransactionStatusChip status={transaction.status} />
-      </Fact>
+      </LabelledValue>
     </Box>
   );
 }

@@ -1,11 +1,13 @@
-import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
+import DarkModeIcon from '@mui/icons-material/DarkMode';
 import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined';
-import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined';
+import LightModeIcon from '@mui/icons-material/LightMode';
 import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
+import NotificationsIcon from '@mui/icons-material/Notifications';
 import {
   alpha,
   Avatar,
+  Badge,
   Box,
   ButtonBase,
   Chip,
@@ -39,17 +41,28 @@ export interface NavItem {
   icon: ReactNode;
 }
 
+/** A bell in the top bar that shows how many things wait and opens the page that lists them. */
+export interface BellLink {
+  to: string;
+  count: number | undefined;
+  label: string;
+}
+
 interface AppShellProps {
   nav: NavItem[];
+  bell?: BellLink;
 }
 
 const SIDE_WIDTH = 232;
+
+/** The top bar's icon buttons: true black on the light theme, the normal text color on the dark one. */
+const topIconSx = (theme: { palette: { mode: string; text: { primary: string }; common: { black: string } } }) => ({ color: theme.palette.mode === 'dark' ? theme.palette.text.primary : theme.palette.common.black });
 
 /**
  * The frame every signed-in page sits in. Large screens get a brand-colored side
  * menu; phones get a bottom navigation, so the phone web feels like the app (web.md 7.1e).
  */
-export function AppShell({ nav }: AppShellProps) {
+export function AppShell({ nav, bell }: AppShellProps) {
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down('sm'));
   return (
@@ -57,7 +70,7 @@ export function AppShell({ nav }: AppShellProps) {
       <ActivityBar />
       {phone ? null : <SideMenu nav={nav} />}
       <Box sx={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-        <TopBar phone={phone} />
+        <TopBar phone={phone} bell={bell} />
         <Box component="main" sx={{ flex: 1, minHeight: 0, overflow: { sm: 'auto' }, p: { xs: 2, sm: 4 }, pb: { xs: 12, sm: 4 }, width: '100%', maxWidth: 1360, display: 'flex', flexDirection: 'column', gap: 3 }}>
           <Outlet />
         </Box>
@@ -228,7 +241,7 @@ function describeStanding(session: { isOwner: boolean; organization: { domain: O
   return session.isOwner ? 'Vouchline Owner' : 'Staff';
 }
 
-function TopBar({ phone }: { phone: boolean }) {
+function TopBar({ phone, bell }: { phone: boolean; bell?: BellLink }) {
   const { session, signOut } = useSession();
   const { mode, toggleMode } = useThemeMode();
   const navigate = useNavigate();
@@ -247,13 +260,16 @@ function TopBar({ phone }: { phone: boolean }) {
     void navigate(SIGN_IN_PATH, { replace: true });
   };
   const person = (
-    <Box sx={{ px: 2, py: 1.5 }}>
-      <Typography sx={{ fontWeight: 600 }}>
-        {session.firstName} {session.lastName}
-      </Typography>
-      <Typography variant="body2" color="textSecondary">
-        {session.roleName ?? (session.isOwner ? `${session.organization.name} owner` : session.organization.name)}
-      </Typography>
+    <Box sx={{ px: 2, py: 1.5, display: 'flex', alignItems: 'center', gap: 1.5 }}>
+      <Avatar sx={(theme) => ({ width: 40, height: 40, fontSize: '0.875rem', fontWeight: 600, color: 'primary.main', bgcolor: alpha(theme.palette.primary.main, 0.12) })}>{initials}</Avatar>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography noWrap sx={{ fontWeight: 600 }}>
+          {session.firstName} {session.lastName}
+        </Typography>
+        <Typography noWrap color="textSecondary" sx={{ fontSize: '0.8125rem' }}>
+          {session.roleName ?? (session.isOwner ? `${session.organization.name} owner` : session.organization.name)}
+        </Typography>
+      </Box>
     </Box>
   );
 
@@ -287,42 +303,44 @@ function TopBar({ phone }: { phone: boolean }) {
         })}
       />
       <Box sx={{ flex: 1 }} />
-      <IconButton aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} onClick={toggleMode}>
-        {mode === 'dark' ? <LightModeOutlinedIcon color="inherit" /> : <DarkModeOutlinedIcon color="inherit" />}
+      {bell ? (
+        <Tooltip title={bell.label}>
+          <IconButton component={NavLink} to={bell.to} sx={topIconSx} aria-label={bell.count ? `${bell.label}, ${bell.count} waiting` : bell.label}>
+            <Badge badgeContent={bell.count} max={99} color="error">
+              <NotificationsIcon color="inherit" />
+            </Badge>
+          </IconButton>
+        </Tooltip>
+      ) : null}
+      <IconButton sx={topIconSx} aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} onClick={toggleMode}>
+        {mode === 'dark' ? <LightModeIcon color="inherit" /> : <DarkModeIcon color="inherit" />}
       </IconButton>
       <ButtonBase aria-label="Account menu" aria-haspopup="menu" onClick={(event) => setAnchor(event.currentTarget)} sx={{ borderRadius: '50%' }}>
         <Avatar sx={(theme) => ({ width: 36, height: 36, fontSize: '0.8125rem', fontWeight: 600, color: 'primary.main', bgcolor: theme.palette.action.selected })}>{initials}</Avatar>
       </ButtonBase>
 
-      {phone ? (
-        <Drawer anchor="bottom" open={Boolean(anchor)} onClose={close}>
-          {person}
-          <Divider />
-          <List sx={{ pb: 'max(8px, env(safe-area-inset-bottom))' }}>
-            <ListItemButton onClick={goAccount} sx={{ minHeight: 48 }}>
-              <ListItemIcon sx={{ minWidth: 40 }}><KeyOutlinedIcon /></ListItemIcon>
-              <ListItemText primary="Change password" />
-            </ListItemButton>
-            <ListItemButton onClick={() => void leave()} sx={{ minHeight: 48 }}>
-              <ListItemIcon sx={{ minWidth: 40 }}><LogoutOutlinedIcon /></ListItemIcon>
-              <ListItemText primary="Sign out" />
-            </ListItemButton>
-          </List>
-        </Drawer>
-      ) : (
-        <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={close} slotProps={{ list: { 'aria-label': 'Account' } }}>
-          {person}
-          <Divider />
-          <MenuItem onClick={goAccount}>
-            <ListItemIcon><KeyOutlinedIcon /></ListItemIcon>
-            Change password
-          </MenuItem>
-          <MenuItem onClick={() => void leave()}>
-            <ListItemIcon><LogoutOutlinedIcon /></ListItemIcon>
-            Sign out
-          </MenuItem>
-        </Menu>
-      )}
+      <Menu
+        anchorEl={anchor}
+        open={Boolean(anchor)}
+        onClose={close}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        slotProps={{
+          list: { 'aria-label': 'Account', sx: { py: 0.5 } },
+          paper: { sx: { mt: 1, width: 'min(280px, calc(100vw - 24px))', borderRadius: 2 } },
+        }}
+      >
+        {person}
+        <Divider sx={{ my: 0.5 }} />
+        <MenuItem onClick={goAccount} sx={{ minHeight: 44, mx: 0.5, borderRadius: 1 }}>
+          <ListItemIcon><KeyOutlinedIcon /></ListItemIcon>
+          Change password
+        </MenuItem>
+        <MenuItem onClick={() => void leave()} sx={{ minHeight: 44, mx: 0.5, borderRadius: 1 }}>
+          <ListItemIcon><LogoutOutlinedIcon /></ListItemIcon>
+          Sign out
+        </MenuItem>
+      </Menu>
       <ChangePasswordDialog open={changing} onClose={() => setChanging(false)} />
     </Box>
   );

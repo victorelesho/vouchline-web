@@ -2,7 +2,9 @@ import { Box, Card, Link, Skeleton, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import { useSession } from '../../../components/auth/SessionProvider';
 import { formatDateTime } from '../../../components/date-time';
+import { MANAGEMENT_KEY } from '../transactions/use-submit';
 import { PageHeader } from '../../../components/layout/PageHeader';
+import { StatTile } from '../../../components/layout/StatTile';
 import { Secondary } from '../../../components/layout/Secondary';
 import { useQuery } from '../../../components/query';
 import { ACTIVITY_ACTION_LABEL } from '../../../entities/activity/activity-action.enum';
@@ -14,30 +16,9 @@ import { MemberStatus } from '../../../entities/team/member-status.enum';
 import { personName } from '../../../entities/team/person-name';
 import { teamService } from '../../../entities/team/team.service';
 
-interface StatCardProps {
-  label: string;
-  value: number | undefined;
-  hint: string;
-  to: string;
-}
-
-/** One number, what it counts, and where to go for more. A dash means it could not be loaded. */
-function StatCard({ label, value, hint, to }: StatCardProps) {
-  return (
-    <Card component={RouterLink} to={to} sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 0.5, textDecoration: 'none', color: 'inherit', '&:hover': { backgroundColor: 'action.hover' } }}>
-      <Typography variant="body2" color="textSecondary">
-        {label}
-      </Typography>
-      {value === undefined ? (
-        <Skeleton width={48} height={40} />
-      ) : (
-        <Typography sx={{ fontSize: '1.5rem', fontWeight: 600, lineHeight: 1.2 }}>{value < 0 ? '—' : value}</Typography>
-      )}
-      <Typography variant="body2" color="textSecondary">
-        {hint}
-      </Typography>
-    </Card>
-  );
+/** A dashboard figure; a dash means it could not be loaded. */
+function StatCard({ label, value, hint, to }: { label: string; value: number | undefined; hint: string; to: string }) {
+  return <StatTile label={label} value={value === undefined ? undefined : value < 0 ? '—' : value} hint={hint} to={to} />;
 }
 
 /** A count, or -1 when the request failed, so one failure never blanks the whole page. */
@@ -55,7 +36,7 @@ export function DashboardPage() {
   const investees = useQuery({ queryKey: ['dashboard', 'investees'], enabled: isOwner, queryFn: () => count(organizationService.list({ skip: 0, limit: 1, domain: ExternalDomain.Investee })) });
   const recent = useQuery({ queryKey: ['dashboard', 'recent'], enabled: isOwner, queryFn: () => activityService.list({ limit: 6 }) });
 
-  const tasks = useQuery({ queryKey: ['management-tasks'], queryFn: alertService.tasks });
+  const tasks = useQuery({ queryKey: [MANAGEMENT_KEY, 'tasks'], queryFn: alertService.tasks });
   const attention = (
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: 2 }}>
       <StatCard label="Open alerts" value={tasks.data?.counts.openAlerts} hint={tasks.data ? `${tasks.data.counts.highAlerts} high severity` : 'Across all transactions'} to="/management/work-queue" />

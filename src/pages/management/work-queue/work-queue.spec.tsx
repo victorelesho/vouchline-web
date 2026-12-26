@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AlertRiskType, AlertSeverity, AlertStatus, type AlertTask } from '../../../entities/alert/alert.interface';
 import { alertService } from '../../../entities/alert/alert.service';
 import { sessionService } from '../../../entities/session/session.service';
+import { createAppQueryClient } from '../../../components/query';
+import { MANAGEMENT_KEY } from '../transactions/use-submit';
 import { makeSession, renderRoute } from '../../../test/render-route';
 
 vi.mock('../../../entities/session/session.service', () => ({ sessionService: { current: vi.fn() } }));
@@ -81,5 +83,32 @@ describe('the Tasks page lists (README sec. 4)', { timeout: 30_000 }, () => {
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.getByText('Milestone overdue a1')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Show more alerts' })).toBeTruthy();
+  });
+
+  it('shows a bell in the top bar with how many things wait, and it opens the Tasks page', async () => {
+    vi.mocked(alertService.tasks).mockResolvedValue({
+      counts: { awaitingVerification: 1, awaitingPublication: 2, openAlerts: 3, highAlerts: 1, overdueMonitoring: 4 },
+      awaitingReview: { items: [], nextCursor: null },
+      openAlerts: { items: [], nextCursor: null },
+    });
+    renderRoute('/management');
+    const bell = await screen.findByRole('link', { name: 'Tasks waiting for you, 10 waiting' });
+    expect(bell.getAttribute('href')).toBe('/management/work-queue');
+  });
+
+  it('lowers the bell count after staff act on a transaction, without a reload', async () => {
+    const tasksWith = (openAlerts: number) => ({
+      counts: { awaitingVerification: 0, awaitingPublication: 0, openAlerts, highAlerts: 0, overdueMonitoring: 0 },
+      awaitingReview: { items: [], nextCursor: null },
+      openAlerts: { items: [], nextCursor: null },
+    });
+    vi.mocked(alertService.tasks).mockResolvedValue(tasksWith(3));
+    const client = createAppQueryClient();
+    renderRoute('/management', client);
+    expect(await screen.findByRole('link', { name: 'Tasks waiting for you, 3 waiting' })).toBeTruthy();
+    // Resolving an alert, or verifying or publishing a report, refreshes this key (use-submit.ts).
+    vi.mocked(alertService.tasks).mockResolvedValue(tasksWith(2));
+    await client.invalidateQueries({ queryKey: [MANAGEMENT_KEY] });
+    expect(await screen.findByRole('link', { name: 'Tasks waiting for you, 2 waiting' })).toBeTruthy();
   });
 });

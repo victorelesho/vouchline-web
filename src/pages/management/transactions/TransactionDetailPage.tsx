@@ -253,11 +253,11 @@ export function TransactionDetailPage() {
       {tab === 'overview' ? (
         <>
           <TotalsCards totals={tx.totals} />
-          <VerificationSummary expectedVolume={tx.expectedVolume} verification={tx.verification} />
-          <MarketPriceCard market={tx.market} />
           <SectionCard title="The transaction" action={transactionActions.length > 0 ? <RowMenu actions={transactionActions} /> : undefined}>
             <TransactionFacts transaction={tx} />
           </SectionCard>
+          <VerificationSummary expectedVolume={tx.expectedVolume} verification={tx.verification} />
+          <MarketPriceCard market={tx.market} />
         </>
       ) : null}
 

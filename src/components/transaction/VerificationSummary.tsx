@@ -2,22 +2,12 @@ import { Box, LinearProgress, Typography } from '@mui/material';
 import type { Volume } from '../../entities/money/money.interface';
 import type { Verification } from '../../entities/report/report.interface';
 import { formatCalendarDate } from '../date-time';
+import { FactsPanel } from '../layout/CardSection';
 import { SectionCard } from '../layout/SectionCard';
 import { StatusChip } from '../layout/StatusChip';
 import { formatBasisPoints, formatVolume } from '../money';
 
 const FULL_BAR = 10_000;
-
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <Box>
-      <Typography variant="body2" color="textSecondary">
-        {label}
-      </Typography>
-      <Box sx={{ fontWeight: 600 }}>{children}</Box>
-    </Box>
-  );
-}
 
 interface Props {
   expectedVolume: Volume;
@@ -32,11 +22,13 @@ export function VerificationSummary({ expectedVolume, verification }: Props) {
       title="Expected and verified"
       description="Verified figures come only from published reports. A stated finding is never counted."
     >
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2 }}>
-        <Fact label="Expected volume">{formatVolume(expectedVolume)}</Fact>
-        <Fact label="Verified volume">{verifiedVolume ? formatVolume(verifiedVolume) : 'Not verified yet'}</Fact>
-        <Fact label="Last verified">{verification.lastVerifiedDate ? formatCalendarDate(verification.lastVerifiedDate) : '—'}</Fact>
-      </Box>
+      <FactsPanel
+        facts={[
+          { label: 'Expected volume', value: formatVolume(expectedVolume) },
+          { label: 'Verified volume', value: verifiedVolume ? formatVolume(verifiedVolume) : 'Not verified yet' },
+          { label: 'Last verified', value: verification.lastVerifiedDate ? formatCalendarDate(verification.lastVerifiedDate) : '—' },
+        ]}
+      />
       {verifiedBasisPoints !== null ? (
         <Box>
           <LinearProgress

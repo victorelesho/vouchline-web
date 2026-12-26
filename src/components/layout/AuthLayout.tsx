@@ -1,5 +1,5 @@
-import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
-import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined';
+import DarkModeIcon from '@mui/icons-material/DarkMode';
+import LightModeIcon from '@mui/icons-material/LightMode';
 import { Box, IconButton, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
 import { useThemeMode } from '../../theme';
@@ -43,9 +43,9 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
         <IconButton
           aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           onClick={toggleMode}
-          sx={{ position: 'absolute', top: 8, right: 8 }}
+          sx={(theme) => ({ position: 'absolute', top: 8, right: 8, color: theme.palette.mode === 'dark' ? theme.palette.text.primary : theme.palette.common.black })}
         >
-          {mode === 'dark' ? <LightModeOutlinedIcon color="inherit" /> : <DarkModeOutlinedIcon color="inherit" />}
+          {mode === 'dark' ? <LightModeIcon color="inherit" /> : <DarkModeIcon color="inherit" />}
         </IconButton>
         <Box sx={{ width: '100%', maxWidth: 380, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
           <Box>

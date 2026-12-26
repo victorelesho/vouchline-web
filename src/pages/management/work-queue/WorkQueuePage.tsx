@@ -1,9 +1,9 @@
 import ApartmentOutlinedIcon from '@mui/icons-material/BusinessOutlined';
 import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
 import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
-import { alpha, Alert, Box, Button, Card, Link, Skeleton, Typography } from '@mui/material';
+import { Alert, Box, Button, Link, Skeleton } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
-import { AlertList } from '../../../components/alert/AlertList';
+import { AlertEntry } from '../../../components/alert/AlertList';
 import { useSession } from '../../../components/auth/SessionProvider';
 import { formatCalendarDate } from '../../../components/date-time';
 import { describeError } from '../../../components/http';
@@ -11,29 +11,17 @@ import { EmptyState } from '../../../components/layout/EmptyState';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { RecordList, RecordRow } from '../../../components/layout/RecordRow';
 import { SectionCard } from '../../../components/layout/SectionCard';
+import { StatTile } from '../../../components/layout/StatTile';
 import { StatusChip } from '../../../components/layout/StatusChip';
 import { useQuery } from '../../../components/query';
+import { MANAGEMENT_KEY } from '../transactions/use-submit';
 import { MoreButton, useMorePages } from './use-more-pages';
 import { alertService } from '../../../entities/alert/alert.service';
-
-function Count({ label, value, hint }: { label: string; value: number | undefined; hint: string }) {
-  return (
-    <Card sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-      <Typography variant="body2" color="textSecondary">
-        {label}
-      </Typography>
-      {value === undefined ? <Skeleton width={48} height={40} /> : <Typography sx={{ fontSize: '1.5rem', fontWeight: 600, lineHeight: 1.2 }}>{value}</Typography>}
-      <Typography variant="body2" color="textSecondary">
-        {hint}
-      </Typography>
-    </Card>
-  );
-}
 
 /** The first page: what needs attention (README sec. 4): reports waiting for a reviewer, overdue monitoring and open alerts. */
 export function WorkQueuePage() {
   const { session } = useSession();
-  const tasks = useQuery({ queryKey: ['management-tasks'], queryFn: alertService.tasks });
+  const tasks = useQuery({ queryKey: [MANAGEMENT_KEY, 'tasks'], queryFn: alertService.tasks });
   const data = tasks.data;
   const reports = useMorePages(data?.awaitingReview, alertService.moreTaskReports);
   const alerts = useMorePages(data?.openAlerts, alertService.moreTaskAlerts);
@@ -44,10 +32,10 @@ export function WorkQueuePage() {
       <PageHeader title="Tasks" description="What needs your attention first: reports to verify, overdue monitoring and open alerts." />
       {tasks.isError ? <Alert severity="error">{describeError(tasks.error)}</Alert> : null}
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: 2 }}>
-        <Count label="Reports to verify" value={data?.counts.awaitingVerification} hint="Drafts waiting for a reviewer" />
-        <Count label="Reports to publish" value={data?.counts.awaitingPublication} hint="Verified, not yet published" />
-        <Count label="Overdue monitoring" value={data?.counts.overdueMonitoring} hint="Visits with no published report" />
-        <Count label="Open alerts" value={data?.counts.openAlerts} hint={data ? `${data.counts.highAlerts} high severity` : 'Across all transactions'} />
+        <StatTile label="Reports to verify" value={data?.counts.awaitingVerification} hint="Drafts waiting for a reviewer" />
+        <StatTile label="Reports to publish" value={data?.counts.awaitingPublication} hint="Verified, not yet published" />
+        <StatTile label="Overdue monitoring" value={data?.counts.overdueMonitoring} hint="Visits with no published report" />
+        <StatTile label="Open alerts" value={data?.counts.openAlerts} hint={data ? `${data.counts.highAlerts} high severity` : 'Across all transactions'} />
       </Box>
 
       {tasks.isPending ? <Skeleton variant="rounded" height={120} /> : null}
@@ -94,30 +82,17 @@ export function WorkQueuePage() {
 
       {data && alerts.items.length > 0 ? (
         <SectionCard title="Open alerts" description="High severity first.">
-          <Box
-            component="ul"
-            aria-label="Open alerts by transaction"
-            sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexDirection: 'column' }}
-          >
+          <Box component="ul" aria-label="Open alerts" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexDirection: 'column', gap: { xs: 1.25, sm: 0 } }}>
             {alerts.items.map((task) => (
-              <Box
+              <AlertEntry
                 key={task.alert._id}
-                component="li"
-                sx={(theme) => ({
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 1,
-                  py: 2,
-                  borderTop: `1px solid ${alpha(theme.palette.text.primary, 0.08)}`,
-                  '&:first-of-type': { borderTop: 'none', pt: 0 },
-                  '&:last-of-type': { pb: 0 },
-                })}
-              >
-                <Link component={RouterLink} to={`/management/transactions/${task._transactionId}?tab=alerts`} sx={{ fontWeight: 600 }}>
-                  {task.investeeName} · {task.activity}
-                </Link>
-                <AlertList alerts={[task.alert]} />
-              </Box>
+                alert={task.alert}
+                context={
+                  <Link component={RouterLink} to={`/management/transactions/${task._transactionId}?tab=alerts`}>
+                    {task.investeeName} · {task.activity}
+                  </Link>
+                }
+              />
             ))}
           </Box>
           <MoreButton page={alerts} label="Show more alerts" />

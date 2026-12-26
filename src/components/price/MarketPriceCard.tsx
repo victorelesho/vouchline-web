@@ -1,8 +1,10 @@
 import { Box, Typography } from '@mui/material';
+import type { ReactNode } from 'react';
 import { Direction, type Difference, type MarketView } from '../../entities/price/price.interface';
+import { CardSection, FactsPanel } from '../layout/CardSection';
 import { SectionCard } from '../layout/SectionCard';
 import { formatBasisPoints, useMoney } from '../money';
-import { Fact, PriceBody, PriceLabel, PriceStatusChip } from './PriceBits';
+import { PriceBody, PriceLabel, PriceStatusChip } from './PriceBits';
 
 function useDirectionText() {
   const { format } = useMoney();
@@ -20,6 +22,24 @@ export function MarketPriceCard({ market }: { market: MarketView }) {
   const { format } = useMoney();
   const words = useDirectionText();
   const { price } = market;
+  const comparison: { label: string; value: ReactNode }[] = [];
+  if (market.marketVsProjectedBasisPoints !== null) {
+    comparison.push({ label: 'Market against projected selling price', value: formatBasisPoints(market.marketVsProjectedBasisPoints) });
+  }
+  if (market.estimatedMargin) comparison.push({ label: 'Estimated margin on verified volume', value: words(market.estimatedMargin, 'gain', 'loss') });
+  if (market.priceExposure) {
+    comparison.push({
+      label: 'Price exposure',
+      value: (
+        <>
+          {words(market.priceExposure.difference, 'above projection', 'below projection')}
+          <Typography component="div" color="textSecondary" sx={{ fontSize: '0.8125rem', fontWeight: 400 }}>
+            Market value {format(market.priceExposure.marketValue)} against {format(market.priceExposure.projectedValue)} projected
+          </Typography>
+        </>
+      ),
+    });
+  }
   return (
     <SectionCard
       title={`${price.commodityName} market price`}
@@ -32,21 +52,10 @@ export function MarketPriceCard({ market }: { market: MarketView }) {
       }
     >
       <PriceBody price={price} />
-      {market.marketVsProjectedBasisPoints !== null || market.estimatedMargin || market.priceExposure ? (
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2 }}>
-          {market.marketVsProjectedBasisPoints !== null ? (
-            <Fact label="Market against projected selling price">{formatBasisPoints(market.marketVsProjectedBasisPoints)}</Fact>
-          ) : null}
-          {market.estimatedMargin ? <Fact label="Estimated margin on verified volume">{words(market.estimatedMargin, 'gain', 'loss')}</Fact> : null}
-          {market.priceExposure ? (
-            <Fact label="Price exposure">
-              {words(market.priceExposure.difference, 'above projection', 'below projection')}
-              <Typography variant="body2" color="textSecondary" component="div">
-                Market value {format(market.priceExposure.marketValue)} against {format(market.priceExposure.projectedValue)} projected
-              </Typography>
-            </Fact>
-          ) : null}
-        </Box>
+      {comparison.length > 0 ? (
+        <CardSection title="Against the transaction">
+          <FactsPanel facts={comparison} />
+        </CardSection>
       ) : null}
     </SectionCard>
   );

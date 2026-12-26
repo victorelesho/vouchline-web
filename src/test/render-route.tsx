@@ -1,3 +1,4 @@
+import type { QueryClient } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '../App';
@@ -22,11 +23,11 @@ export function makeSession(overrides: Partial<Session> = {}): Session {
 }
 
 /** Renders the real routes in memory, with the real providers. Only the backend calls are mocked by each test. */
-export function renderRoute(path: string) {
+export function renderRoute(path: string, client: QueryClient = createAppQueryClient()) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   const view = render(
     <AppThemeProvider>
-      <AppQueryProvider client={createAppQueryClient()}>
+      <AppQueryProvider client={client}>
         <SessionProvider>
           <RouterProvider router={router} />
         </SessionProvider>

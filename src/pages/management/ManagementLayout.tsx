@@ -6,6 +6,9 @@ import SellOutlinedIcon from '@mui/icons-material/SellOutlined';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
 import { useSession } from '../../components/auth/SessionProvider';
+import { useQuery } from '../../components/query';
+import { alertService } from '../../entities/alert/alert.service';
+import { MANAGEMENT_KEY } from './transactions/use-submit';
 import { AppShell, type NavItem } from '../../components/layout/AppShell';
 
 const DASHBOARD: NavItem = { to: '/management', label: 'Dashboard', icon: <DashboardOutlinedIcon color="inherit" /> };
@@ -28,6 +31,10 @@ const OWNER_PAGES: NavItem[] = [
  */
 export function ManagementLayout() {
   const { session } = useSession();
+  // The same request the Tasks page makes, so both share one cached answer. A failed request just shows no count.
+  const tasks = useQuery({ queryKey: [MANAGEMENT_KEY, 'tasks'], queryFn: alertService.tasks, refetchInterval: 60_000 });
+  const counts = tasks.data?.counts;
+  const waiting = counts ? counts.awaitingVerification + counts.awaitingPublication + counts.overdueMonitoring + counts.openAlerts : undefined;
   const nav = session?.isOwner ? [DASHBOARD, TRANSACTIONS, PRICES, WORK_QUEUE, ...OWNER_PAGES] : [DASHBOARD, TRANSACTIONS, PRICES, WORK_QUEUE];
-  return <AppShell nav={nav} />;
+  return <AppShell nav={nav} bell={{ to: WORK_QUEUE.to, count: waiting, label: 'Tasks waiting for you' }} />;
 }
