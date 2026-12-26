@@ -56,6 +56,8 @@ export function createAppTheme(mode: PaletteMode, brand: BrandColors = BRAND_COL
         // Slim, quiet scrollbars everywhere: a thin thumb that shows only a soft shade of the text color.
         styleOverrides: {
           body: { WebkitTextSizeAdjust: '100%' },
+          // The page's scrollbar space is always there (its track is see-through), so the page never gets narrower when content grows.
+          html: { overflowY: 'scroll' },
           '*': { scrollbarWidth: 'thin', scrollbarColor: `${alpha(base.palette.text.primary, 0.25)} transparent` },
           '*::-webkit-scrollbar': { width: 6, height: 6 },
           '*::-webkit-scrollbar-track': { background: 'transparent' },
