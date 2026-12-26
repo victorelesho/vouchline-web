@@ -16,10 +16,10 @@ const lazyPage = <K extends string>(load: () => Promise<Record<K, React.Componen
 const SHELL_ICON = { investor: <InboxOutlinedIcon color="inherit" />, queue: <ChecklistOutlinedIcon color="inherit" /> };
 
 function InvestorShell() {
-  return <AppShell nav={[{ to: '/investor', label: 'Portfolio', icon: SHELL_ICON.investor }]} portalName="Investor" />;
+  return <AppShell nav={[{ to: '/investor', label: 'Portfolio', icon: SHELL_ICON.investor }]} />;
 }
 function InvesteeShell() {
-  return <AppShell nav={[{ to: '/investee', label: 'Transactions', icon: SHELL_ICON.investor }]} portalName="Investee" />;
+  return <AppShell nav={[{ to: '/investee', label: 'Transactions', icon: SHELL_ICON.investor }]} />;
 }
 
 function Home() {

@@ -119,7 +119,10 @@ describe('the Alerts tab (README R26, R34, R35)', { timeout: 30_000 }, () => {
     renderRoute('/management/transactions/t1');
     await user.click(await screen.findByRole('tab', { name: 'Alerts' }));
     expect(await screen.findByRole('button', { name: 'New recommendation' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy();
+    // Two actions (Edit and Remove) sit in the three-dot menu.
+    await user.click(screen.getByRole('button', { name: 'Actions' }));
+    expect(await screen.findByRole('menuitem', { name: 'Edit' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'Mark done' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Mark done' })).toBeNull();
   });
 

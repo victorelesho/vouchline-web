@@ -2,8 +2,7 @@ import { Box, Typography } from '@mui/material';
 import { Direction, type Difference, type MarketView } from '../../entities/price/price.interface';
 import { SectionCard } from '../layout/SectionCard';
 import { formatBasisPoints, useMoney } from '../money';
-import { PriceHistoryChart } from './PriceHistoryChart';
-import { Fact, PriceFigures, PriceLabel, PriceStatusChip } from './PriceBits';
+import { Fact, PriceBody, PriceLabel, PriceStatusChip } from './PriceBits';
 
 function useDirectionText() {
   const { format } = useMoney();
@@ -32,8 +31,7 @@ export function MarketPriceCard({ market }: { market: MarketView }) {
         </Box>
       }
     >
-      <PriceFigures price={price} />
-      <PriceHistoryChart price={price} />
+      <PriceBody price={price} />
       {market.marketVsProjectedBasisPoints !== null || market.estimatedMargin || market.priceExposure ? (
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2 }}>
           {market.marketVsProjectedBasisPoints !== null ? (
@@ -43,7 +41,7 @@ export function MarketPriceCard({ market }: { market: MarketView }) {
           {market.priceExposure ? (
             <Fact label="Price exposure">
               {words(market.priceExposure.difference, 'above projection', 'below projection')}
-              <Typography variant="body2" color="text.secondary" component="div">
+              <Typography variant="body2" color="textSecondary" component="div">
                 Market value {format(market.priceExposure.marketValue)} against {format(market.priceExposure.projectedValue)} projected
               </Typography>
             </Fact>

@@ -1,4 +1,8 @@
 import AddIcon from '@mui/icons-material/Add';
+import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import ReplayIcon from '@mui/icons-material/Replay';
+import TaskAltIcon from '@mui/icons-material/TaskAlt';
 import { Button, Skeleton, Typography } from '@mui/material';
 import { useState } from 'react';
 import { useCan } from '../../../../components/auth/useCan';
@@ -6,6 +10,7 @@ import { AlertList } from '../../../../components/alert/AlertList';
 import { RecommendationList } from '../../../../components/alert/RecommendationList';
 import { describeError } from '../../../../components/http';
 import { ConfirmDialog } from '../../../../components/layout/ConfirmDialog';
+import type { RowAction } from '../../../../components/layout/DataView';
 import { SectionCard } from '../../../../components/layout/SectionCard';
 import { useMutation, useQuery, useQueryClient } from '../../../../components/query';
 import { notify } from '../../../../components/toast';
@@ -67,17 +72,11 @@ export function AlertsTab({ transaction }: { transaction: TransactionDetail }) {
       <SectionCard title="Alerts" description="Raised by the rules in the README and checked again every day. Resolving one needs a note, and it stays in history.">
         {alerts.isPending ? <Skeleton variant="rounded" height={80} /> : null}
         {alerts.isError ? <Typography color="error">{describeError(alerts.error)}</Typography> : null}
-        {alerts.isSuccess && openAlerts.length === 0 ? <Typography color="text.secondary">No open alerts.</Typography> : null}
+        {alerts.isSuccess && openAlerts.length === 0 ? <Typography color="textSecondary">No open alerts.</Typography> : null}
         {openAlerts.length > 0 ? (
           <AlertList
             alerts={openAlerts}
-            actions={(alert) =>
-              canResolve ? (
-                <Button size="small" variant={alert.readyToResolve ? 'contained' : 'outlined'} onClick={() => setResolving(alert._id)}>
-                  Resolve
-                </Button>
-              ) : null
-            }
+            actions={(alert) => (canResolve ? [{ label: 'Resolve', icon: <TaskAltIcon />, onClick: () => setResolving(alert._id) }] : [])}
           />
         ) : null}
         {resolvedAlerts.length > 0 ? (
@@ -103,36 +102,24 @@ export function AlertsTab({ transaction }: { transaction: TransactionDetail }) {
       >
         {recommendations.isPending ? <Skeleton variant="rounded" height={60} /> : null}
         {recommendations.isError ? <Typography color="error">{describeError(recommendations.error)}</Typography> : null}
-        {recommendations.isSuccess && recommendations.data.length === 0 ? <Typography color="text.secondary">No recommendations yet.</Typography> : null}
+        {recommendations.isSuccess && recommendations.data.length === 0 ? <Typography color="textSecondary">No recommendations yet.</Typography> : null}
         {recommendations.data && recommendations.data.length > 0 ? (
           <RecommendationList
             items={recommendations.data}
-            actions={(item) =>
-              open ? (
-                <>
-                  {item.status === RecommendationStatus.Open && canWrite ? (
-                    <Button size="small" onClick={() => setWriting(item)}>
-                      Edit
-                    </Button>
-                  ) : null}
-                  {item.status === RecommendationStatus.Open && canResolve ? (
-                    <Button size="small" variant="contained" disabled={step.isPending} onClick={() => step.mutate({ run: () => alertService.markDone(transaction._id, item._id, item.version), done: 'Marked done.' })}>
-                      Mark done
-                    </Button>
-                  ) : null}
-                  {item.status === RecommendationStatus.Done && canResolve ? (
-                    <Button size="small" disabled={step.isPending} onClick={() => step.mutate({ run: () => alertService.reopen(transaction._id, item._id, item.version), done: 'Reopened.' })}>
-                      Reopen
-                    </Button>
-                  ) : null}
-                  {canWrite ? (
-                    <Button size="small" color="error" onClick={() => setRemoving(item)}>
-                      Remove
-                    </Button>
-                  ) : null}
-                </>
-              ) : null
-            }
+            busy={step.isPending}
+            actions={(item) => {
+              if (!open) return [];
+              const actions: RowAction[] = [];
+              if (item.status === RecommendationStatus.Open && canWrite) actions.push({ label: 'Edit', icon: <EditOutlinedIcon />, onClick: () => setWriting(item) });
+              if (item.status === RecommendationStatus.Open && canResolve) {
+                actions.push({ label: 'Mark done', icon: <TaskAltIcon />, onClick: () => step.mutate({ run: () => alertService.markDone(transaction._id, item._id, item.version), done: 'Marked done.' }) });
+              }
+              if (item.status === RecommendationStatus.Done && canResolve) {
+                actions.push({ label: 'Reopen', icon: <ReplayIcon />, onClick: () => step.mutate({ run: () => alertService.reopen(transaction._id, item._id, item.version), done: 'Reopened.' }) });
+              }
+              if (canWrite) actions.push({ label: 'Remove', icon: <DeleteOutlineOutlinedIcon />, onClick: () => setRemoving(item), danger: true });
+              return actions;
+            }}
           />
         ) : null}
       </SectionCard>

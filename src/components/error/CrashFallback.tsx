@@ -15,7 +15,7 @@ export function CrashFallback({ onRetry }: CrashFallbackProps) {
         <Typography variant="h1" component="h1">
           Something went wrong
         </Typography>
-        <Typography color="text.secondary">
+        <Typography color="textSecondary">
           We have been told about it. You can try again, or go back to the start.
         </Typography>
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>

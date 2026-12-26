@@ -39,7 +39,7 @@ export function InvestorTransactionPage() {
         <Typography variant="h2" component="h2">
           Your agreement
         </Typography>
-        <Typography color="text.secondary">
+        <Typography color="textSecondary">
           Reference {transaction.agreement.reference} · from {formatCalendarDate(transaction.agreement.startDate)}
         </Typography>
       </Card>

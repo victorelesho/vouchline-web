@@ -1,30 +1,40 @@
-import { Box, Typography } from '@mui/material';
-import type { ReactNode } from 'react';
+import { alpha, Box, Typography } from '@mui/material';
 import { formatCalendarDate } from '../date-time';
+import { RowMenu, type RowAction } from '../layout/DataView';
 import { StatusChip } from '../layout/StatusChip';
 import { RecommendationStatus, type Recommendation } from '../../entities/alert/alert.interface';
 
 interface Props {
   items: Recommendation[];
-  actions?: (item: Recommendation) => ReactNode;
+  actions?: (item: Recommendation) => RowAction[];
+  /** An action is running, so the menus wait. */
+  busy?: boolean;
 }
 
 /** What Vouchline has asked for, with its due date and whether it is done (R35). */
-export function RecommendationList({ items, actions }: Props) {
+export function RecommendationList({ items, actions, busy }: Props) {
   return (
-    <Box component="ul" aria-label="Recommendations" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+    <Box component="ul" aria-label="Recommendations" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexDirection: 'column' }}>
       {items.map((item) => {
         const done = item.status === RecommendationStatus.Done;
         return (
-          <Box key={item._id} component="li" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+          <Box
+            key={item._id}
+            component="li"
+            sx={(theme) => ({ display: 'flex', flexDirection: 'column', gap: 0.5, py: 2, borderTop: `1px solid ${alpha(theme.palette.text.primary, 0.08)}`, '&:first-of-type': { borderTop: 'none', pt: 0 }, '&:last-of-type': { pb: 0 } })}
+          >
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
               <StatusChip label={done ? 'Done' : 'Open'} tone={done ? 'success' : 'neutral'} />
               {item.dueDate ? (
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="textSecondary">
                   Due {formatCalendarDate(item.dueDate)}
                 </Typography>
               ) : null}
-              {actions ? <Box sx={{ ml: { sm: 'auto' }, display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>{actions(item)}</Box> : null}
+              {actions && actions(item).length > 0 ? (
+                <Box sx={{ ml: 'auto' }}>
+                  <RowMenu actions={actions(item)} busy={busy} />
+                </Box>
+              ) : null}
             </Box>
             <Typography sx={{ overflowWrap: 'anywhere' }}>{item.text}</Typography>
           </Box>

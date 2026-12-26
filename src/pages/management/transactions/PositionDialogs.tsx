@@ -1,8 +1,7 @@
 import { object, string, type InferType } from 'yup';
-import { FormSelectField, useForm, yupResolver } from '../../../components/forms';
+import { FormOrganizationField, useForm, yupResolver } from '../../../components/forms';
 import { FormDialog } from '../../../components/layout/FormDialog';
 import { canonicalDecimal, FormAmountField, positiveNumberSchema, useMoney } from '../../../components/money';
-import { useQuery } from '../../../components/query';
 import type { Position, TransactionDetail } from '../../../entities/transaction/transaction.interface';
 import { transactionService } from '../../../entities/transaction/transaction.service';
 import { MANAGEMENT_KEY, useSubmit } from './use-submit';
@@ -26,7 +25,6 @@ export function AddPositionDialog(props: AddProps) {
 
 function AddPositionForm({ onClose, transaction }: AddProps) {
   const { control, handleSubmit } = useForm<AddValues>({ resolver: yupResolver(addSchema), defaultValues: { _investorOrganizationId: '', capitalInput: '' } });
-  const investors = useQuery({ queryKey: [MANAGEMENT_KEY, 'options', 'INVESTOR'], queryFn: () => transactionService.organizationOptions('INVESTOR') });
   const taken = new Set(transaction.positions.map((position) => position._investorOrganizationId));
   const action = useSubmit(
     (values: AddValues) => transactionService.addPosition(transaction._id, { _investorOrganizationId: values._investorOrganizationId, capitalInput: canonicalDecimal(values.capitalInput) }),
@@ -43,12 +41,14 @@ function AddPositionForm({ onClose, transaction }: AddProps) {
       error={action.error}
       onSubmit={handleSubmit(action.submit)}
     >
-      <FormSelectField
+      <FormOrganizationField
         control={control}
         name="_investorOrganizationId"
         label="Investor"
         required
-        options={(investors.data ?? []).filter((option) => !taken.has(option._id)).map((option) => ({ value: option._id, label: option.name }))}
+        cacheKey={[MANAGEMENT_KEY, 'options', 'INVESTOR']}
+        search={(text) => transactionService.organizationOptions('INVESTOR', text)}
+        exclude={taken}
       />
       <FormAmountField control={control} name="capitalInput" label="Capital" required />
     </FormDialog>

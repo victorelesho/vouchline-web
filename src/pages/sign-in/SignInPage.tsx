@@ -67,7 +67,7 @@ export function SignInPage() {
         <FormTextField control={control} name="email" label="Email" kind="email" required autoComplete="username" placeholder="name@company.com" autoFocus />
         <FormTextField control={control} name="password" label="Password" kind="password" required autoComplete="current-password" />
         <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <Link component={RouterLink} to="/forgot-password" underline="hover" sx={{ fontSize: '0.875rem' }}>
+          <Link component={RouterLink} to="/forgot-password" sx={{ fontSize: '0.875rem' }}>
             Forgot password?
           </Link>
         </Box>

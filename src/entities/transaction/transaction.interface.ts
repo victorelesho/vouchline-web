@@ -1,3 +1,4 @@
+import type { SearchSortParams } from '../team/member.interface';
 import type { Agreement } from '../agreement/agreement.interface';
 import type { Exposure, Money, Volume, VolumeInputUnit } from '../money/money.interface';
 import type { RepaymentEntry } from '../repayment/repayment.interface';
@@ -114,7 +115,7 @@ export interface UpdateTransaction {
   shortfallThresholdBasisPoints?: number;
 }
 
-export interface TransactionListParams {
+export interface TransactionListParams extends SearchSortParams {
   skip: number;
   limit: number;
   status?: TransactionStatus;

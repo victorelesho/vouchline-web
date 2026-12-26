@@ -43,7 +43,7 @@ export function ForgotPasswordPage() {
         <Button type="submit" variant="contained" size="large" fullWidth disabled={mutation.isPending}>
           {mutation.isPending ? 'Sending…' : 'Send code'}
         </Button>
-        <Link component={RouterLink} to="/sign-in" underline="hover" sx={{ textAlign: 'center' }}>
+        <Link component={RouterLink} to="/sign-in" sx={{ textAlign: 'center' }}>
           Back to sign in
         </Link>
       </Box>

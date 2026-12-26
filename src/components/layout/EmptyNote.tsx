@@ -4,7 +4,7 @@ import { Card, Typography } from '@mui/material';
 export function EmptyNote({ text }: { text: string }) {
   return (
     <Card sx={{ p: 3 }}>
-      <Typography color="text.secondary" sx={{ textAlign: 'center' }}>
+      <Typography color="textSecondary" sx={{ textAlign: 'center' }}>
         {text}
       </Typography>
     </Card>

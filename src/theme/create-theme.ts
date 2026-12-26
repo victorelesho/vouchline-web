@@ -37,8 +37,8 @@ export function createAppTheme(mode: PaletteMode, brand: BrandColors = BRAND_COL
       fontFamily: FONT_STACK,
       // Balanced sizes: a calm title, a modest section heading, and body text that reads easily.
       h1: { fontSize: '1.375rem', lineHeight: 1.3, fontWeight: 600, letterSpacing: '-0.01em' },
-      h2: { fontSize: '0.9375rem', lineHeight: 1.4, fontWeight: 600 },
-      h3: { fontSize: '0.875rem', lineHeight: 1.4, fontWeight: 600 },
+      h2: { fontSize: '1.0625rem', lineHeight: 1.4, fontWeight: 700 },
+      h3: { fontSize: '0.9375rem', lineHeight: 1.4, fontWeight: 700 },
       body1: { fontSize: '0.875rem', lineHeight: 1.55 },
       body2: { fontSize: '0.8125rem', lineHeight: 1.5 },
       button: { textTransform: 'none', fontWeight: 600, fontSize: '0.875rem' },
@@ -90,7 +90,7 @@ export function createAppTheme(mode: PaletteMode, brand: BrandColors = BRAND_COL
       },
       MuiMenuItem: { styleOverrides: { root: { minHeight: 44, borderRadius: 6, marginLeft: 6, marginRight: 6, marginTop: 2, marginBottom: 2 } } },
       MuiTooltip: { defaultProps: { arrow: true } },
-      MuiCard: { defaultProps: { elevation: 0 }, styleOverrides: { root: { borderRadius: 10, boxShadow: softShadow, backgroundImage: 'none' } } },
+      MuiCard: { defaultProps: { elevation: 0 }, styleOverrides: { root: { borderRadius: 10, boxShadow: softShadow, backgroundImage: 'none', flexShrink: 0 } } },
       MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
       // Menus, pickers and drop-downs float on a deeper soft shadow, with rounded corners.
       MuiPopover: { styleOverrides: { paper: { borderRadius: 10, boxShadow: floatShadow, marginTop: 4 } } },
@@ -114,7 +114,9 @@ export function createAppTheme(mode: PaletteMode, brand: BrandColors = BRAND_COL
       },
       MuiDialog: { styleOverrides: { paper: { borderRadius: 12, boxShadow: floatShadow } } },
       MuiTableCell: { styleOverrides: { head: { fontSize: '0.8125rem', fontWeight: 600, color: palette.text.secondary, whiteSpace: 'nowrap' } } },
-      MuiChip: { styleOverrides: { root: { fontWeight: 600 } } },
+      // Links carry no underline at rest: the pointer and the hover underline are the cue.
+      MuiLink: { defaultProps: { underline: 'hover' }, styleOverrides: { root: { cursor: 'pointer' } } },
+      MuiChip: { styleOverrides: { root: { fontWeight: 600, fontSize: '0.75rem' }, label: { fontSize: 'inherit' } } },
       MuiDrawer: { styleOverrides: { paperAnchorBottom: { borderRadius: '14px 14px 0 0', maxHeight: '90vh' } } },
       // Date and time pickers: the same small text as the grid rows, in the primary color.
       MuiPickersPopper: { styleOverrides: { paper: { borderRadius: 10, boxShadow: floatShadow, marginTop: 4 } } },
@@ -137,7 +139,7 @@ export function createAppTheme(mode: PaletteMode, brand: BrandColors = BRAND_COL
       MuiPickersMonth: { styleOverrides: { monthButton: { fontSize: '0.8125rem' } } },
       MuiMultiSectionDigitalClockSection: { styleOverrides: { item: { fontSize: '0.8125rem' } } },
       MuiDataGrid: {
-        defaultProps: { disableColumnMenu: true, disableColumnSorting: true, disableColumnResize: true, disableRowSelectionOnClick: true, hideFooterSelectedRowCount: true, rowHeight: 44, columnHeaderHeight: 40 },
+        defaultProps: { disableColumnMenu: true, disableColumnResize: true, disableRowSelectionOnClick: true, hideFooterSelectedRowCount: true, rowHeight: 44, columnHeaderHeight: 40 },
         styleOverrides: {
           root: {
             border: 'none',
@@ -147,12 +149,16 @@ export function createAppTheme(mode: PaletteMode, brand: BrandColors = BRAND_COL
             '--DataGrid-t-color-border-base': alpha(palette.text.primary, 0.08),
             '& .MuiDataGrid-columnHeader:focus, & .MuiDataGrid-cell:focus, & .MuiDataGrid-columnHeader:focus-within, & .MuiDataGrid-cell:focus-within': { outline: 'none' },
             // A softly tinted header row, the same family as the primary color.
-            '& .MuiDataGrid-columnHeaders': { backgroundColor: alpha(palette.primary.main, dark ? 0.18 : 0.11), borderBottom: 'none', borderRadius: '10px 10px 0 0' },
+            // Opaque, so rows scrolling underneath never show through: the card color with the tint laid over it.
+            '& .MuiDataGrid-columnHeaders': { backgroundColor: palette.background.paper, backgroundImage: `linear-gradient(${alpha(palette.primary.main, dark ? 0.18 : 0.11)}, ${alpha(palette.primary.main, dark ? 0.18 : 0.11)})`, borderBottom: 'none', borderRadius: '10px 10px 0 0' },
             '& .MuiDataGrid-columnHeader': { backgroundColor: 'transparent', padding: '0 16px' },
             '& .MuiDataGrid-columnSeparator': { display: 'none' },
             '& .MuiDataGrid-columnHeaderTitle': { fontWeight: 600, fontSize: '0.8125rem', color: palette.text.primary },
             '& .MuiDataGrid-row:hover': { backgroundColor: alpha(palette.primary.main, hoverOpacity) },
-            '& .MuiDataGrid-cell': { display: 'flex', alignItems: 'center', padding: '0 16px', lineHeight: 1.5, whiteSpace: 'normal' },
+            '& .MuiDataGrid-cell': { display: 'flex', alignItems: 'center', padding: '10px 16px', lineHeight: 1.5, whiteSpace: 'normal' },
+            // The last row needs no line under it (the footer starts there), and neither does the empty space after the rows.
+            '& .MuiDataGrid-filler, & .MuiDataGrid-filler--borderBottom': { borderBottom: 'none' },
+            '& .MuiDataGrid-row--lastVisible .MuiDataGrid-cell, & .MuiDataGrid-row--borderBottom .MuiDataGrid-cell': { borderBottom: 'none' },
           },
         },
       },

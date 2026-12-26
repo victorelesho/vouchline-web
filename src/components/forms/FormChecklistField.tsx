@@ -32,7 +32,7 @@ export function FormChecklistField<T extends FieldValues>({ control, name, label
     <Box role="group" aria-label={label} sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
       <FieldLabel htmlFor="" label={label} help={help} />
       {options.length === 0 ? (
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           {emptyText}
         </Typography>
       ) : (

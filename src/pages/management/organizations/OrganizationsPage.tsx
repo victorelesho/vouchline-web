@@ -11,6 +11,8 @@ import { describeError } from '../../../components/http';
 import { ConfirmDialog } from '../../../components/layout/ConfirmDialog';
 import { DataView, type Column, type RowAction } from '../../../components/layout/DataView';
 import { RefreshButton } from '../../../components/layout/RefreshButton';
+import { SearchBox, useListControls } from '../../../components/layout/list-controls';
+import { ToolbarRow } from '../../../components/layout/ToolbarRow';
 import { FilterChips } from '../../../components/layout/FilterChips';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { StatusChip, type StatusTone } from '../../../components/layout/StatusChip';
@@ -48,12 +50,13 @@ export function OrganizationsPage() {
   const [inviteFor, setInviteFor] = useState<Organization | null>(null);
   const [pending, setPending] = useState<Pending>(null);
   const [pageSize, setPageSize] = useState(25);
+  const controls = useListControls();
 
   const query = useInfiniteQuery({
-    queryKey: ['organizations', filter, pageSize],
+    queryKey: ['organizations', filter, pageSize, controls.key],
     initialPageParam: 0,
     queryFn: ({ pageParam }) =>
-      organizationService.list({ skip: pageParam, limit: pageSize, domain: filter === 'ALL' ? undefined : filter }),
+      organizationService.list({ skip: pageParam, limit: pageSize, domain: filter === 'ALL' ? undefined : filter, ...controls.params }),
     getNextPageParam: (last, pages) => {
       const loaded = pages.reduce((sum, page) => sum + page.items.length, 0);
       return loaded < last.total ? loaded : undefined;
@@ -81,8 +84,8 @@ export function OrganizationsPage() {
   });
 
   const columns: Column<Organization>[] = [
-    { key: 'name', header: 'Organization', cell: (o) => o.name },
-    { key: 'type', header: 'Type', cell: (o) => <Secondary>{o.domain === ExternalDomain.Investor ? 'Investor' : 'Investee'}</Secondary> },
+    { key: 'name', sortKey: 'name', header: 'Organization', cell: (o) => o.name },
+    { key: 'type', sortKey: 'type', header: 'Type', cell: (o) => <Secondary>{o.domain === ExternalDomain.Investor ? 'Investor' : 'Investee'}</Secondary> },
     {
       key: 'owner',
       header: 'Owner', flex: 2.2, minWidth: 320,
@@ -134,12 +137,15 @@ export function OrganizationsPage() {
         onLoadNext={() => void query.fetchNextPage()}
         pageSize={pageSize}
         onPageSizeChange={setPageSize}
-        resetKey={`${filter}-${pageSize}`}
+        resetKey={`${filter}-${pageSize}-${controls.key}`}
+        sort={controls.sort}
+        onSortChange={controls.setSort}
         toolbar={
-          <>
+          <ToolbarRow>
+            <SearchBox label="Search organizations" value={controls.typed} onChange={controls.setTyped} />
             <FilterChips label="Filter by type" options={FILTERS} value={filter} onChange={setFilter} />
             <RefreshButton onClick={() => void query.refetch()} busy={query.isFetching} />
-          </>
+          </ToolbarRow>
         }
         emptyText={filter === 'ALL' ? 'No organizations yet. Create the first investor or investee.' : 'No organizations of this type.'}
       />

@@ -76,7 +76,7 @@ export function ResetPasswordPage() {
         <Button type="submit" variant="contained" size="large" fullWidth disabled={mutation.isPending}>
           {mutation.isPending ? 'Saving…' : 'Save password'}
         </Button>
-        <Link component={RouterLink} to="/forgot-password" underline="hover" sx={{ textAlign: 'center' }}>
+        <Link component={RouterLink} to="/forgot-password" sx={{ textAlign: 'center' }}>
           Send a new code
         </Link>
       </Box>

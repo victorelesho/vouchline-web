@@ -27,7 +27,7 @@ export function EmptyState({ icon, title, text, actions }: EmptyStateProps) {
       <Typography variant="h2" component="h2">
         {title}
       </Typography>
-      <Typography color="text.secondary" sx={{ maxWidth: 420 }}>
+      <Typography color="textSecondary" sx={{ maxWidth: 420 }}>
         {text}
       </Typography>
       {actions ? <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'center', mt: 0.5 }}>{actions}</Box> : null}

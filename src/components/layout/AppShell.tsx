@@ -2,6 +2,7 @@ import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
 import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined';
 import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined';
 import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined';
+import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import {
   alpha,
   Avatar,
@@ -23,7 +24,8 @@ import {
   useTheme,
 } from '@mui/material';
 import { useState, type ReactNode } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { OrganizationDomain } from '../../entities/session/organization-domain.enum';
 import { useThemeMode } from '../../theme';
 import { SIGN_IN_PATH } from '../auth/portal-paths';
 import { useSession } from '../auth/SessionProvider';
@@ -39,7 +41,6 @@ export interface NavItem {
 
 interface AppShellProps {
   nav: NavItem[];
-  portalName: string;
 }
 
 const SIDE_WIDTH = 232;
@@ -48,7 +49,7 @@ const SIDE_WIDTH = 232;
  * The frame every signed-in page sits in. Large screens get a brand-colored side
  * menu; phones get a bottom navigation, so the phone web feels like the app (web.md 7.1e).
  */
-export function AppShell({ nav, portalName }: AppShellProps) {
+export function AppShell({ nav }: AppShellProps) {
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down('sm'));
   return (
@@ -56,14 +57,19 @@ export function AppShell({ nav, portalName }: AppShellProps) {
       <ActivityBar />
       {phone ? null : <SideMenu nav={nav} />}
       <Box sx={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-        <TopBar portalName={portalName} phone={phone} />
-        <Box component="main" sx={{ flex: 1, minHeight: 0, overflow: { sm: 'auto' }, p: { xs: 2, sm: 4 }, pb: { xs: 10, sm: 4 }, width: '100%', maxWidth: 1360, display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <TopBar phone={phone} />
+        <Box component="main" sx={{ flex: 1, minHeight: 0, overflow: { sm: 'auto' }, p: { xs: 2, sm: 4 }, pb: { xs: 12, sm: 4 }, width: '100%', maxWidth: 1360, display: 'flex', flexDirection: 'column', gap: 3 }}>
           <Outlet />
         </Box>
       </Box>
       {phone ? <BottomNav nav={nav} /> : null}
     </Box>
   );
+}
+
+/** An item is active on its own page and on the pages inside it, except the one that is the parent of the others (the dashboard), which is active only on itself. */
+function isExactOnly(item: NavItem, nav: NavItem[]): boolean {
+  return nav.some((other) => other !== item && other.to.startsWith(`${item.to}/`));
 }
 
 /** The brand-colored surface uses a light white overlay for hover and selected, and a bar as a second marker. */
@@ -120,7 +126,7 @@ function SideMenu({ nav }: { nav: NavItem[] }) {
 
       <Box component="nav" aria-label="Main" sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 1.5, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
         {nav.map((item) => (
-          <Box key={item.to} component={NavLink} to={item.to} end sx={onBrandItem}>
+          <Box key={item.to} component={NavLink} to={item.to} end={isExactOnly(item, nav)} sx={onBrandItem}>
             {item.icon}
             {item.label}
           </Box>
@@ -149,43 +155,80 @@ function SideMenu({ nav }: { nav: NavItem[] }) {
   );
 }
 
+const BOTTOM_TABS = 5;
+
+/** The phone's main navigation. Up to five tabs fit; with more, the first four show and "More" opens the rest in a sheet. */
 function BottomNav({ nav }: { nav: NavItem[] }) {
+  const [moreOpen, setMoreOpen] = useState(false);
+  const location = useLocation();
+  const overflow = nav.length > BOTTOM_TABS;
+  const tabs = overflow ? nav.slice(0, BOTTOM_TABS - 1) : nav;
+  const rest = overflow ? nav.slice(BOTTOM_TABS - 1) : [];
+  const moreCurrent = rest.some((item) => location.pathname === item.to || location.pathname.startsWith(`${item.to}/`));
+  // A tab is an icon over a short label, with room around both so neighbouring tabs never touch.
+  const tabSx = { ...onBrandItem, flex: 1, flexDirection: 'column', gap: 0.5, minHeight: 56, minWidth: 0, px: 0.25, py: 1, fontSize: '0.6875rem', lineHeight: 1.2, justifyContent: 'center', textAlign: 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } as const;
   return (
-    <Box
-      component="nav"
-      aria-label="Main"
-      sx={{
-        position: 'fixed',
-        left: 0,
-        right: 0,
-        bottom: 0,
-        zIndex: 1100,
-        bgcolor: 'primary.dark',
-        color: 'common.white',
-        display: 'flex',
-        justifyContent: 'space-around',
-        px: 1,
-        pt: 0.5,
-        pb: 'max(4px, env(safe-area-inset-bottom))',
-      }}
-    >
-      {nav.map((item) => (
-        <Box
-          key={item.to}
-          component={NavLink}
-          to={item.to}
-          end
-          sx={{ ...onBrandItem, flexDirection: 'column', gap: 0.25, minHeight: 52, minWidth: 64, px: 0.5, fontSize: '0.75rem', justifyContent: 'center', }}
-        >
-          {item.icon}
-          {item.label}
-        </Box>
-      ))}
-    </Box>
+    <>
+      <Box
+        component="nav"
+        aria-label="Main"
+        sx={{
+          position: 'fixed',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 1100,
+          bgcolor: 'primary.dark',
+          color: 'common.white',
+          display: 'flex',
+          gap: 0.5,
+          px: 1,
+          pt: 1,
+          pb: 'max(8px, env(safe-area-inset-bottom))',
+        }}
+      >
+        {tabs.map((item) => (
+          <Box key={item.to} component={NavLink} to={item.to} end={isExactOnly(item, nav)} sx={tabSx}>
+            {item.icon}
+            {item.label}
+          </Box>
+        ))}
+        {overflow ? (
+          <Box
+            component="button"
+            type="button"
+            aria-haspopup="dialog"
+            aria-current={moreCurrent ? 'page' : undefined}
+            onClick={() => setMoreOpen(true)}
+            sx={{ ...tabSx, border: 'none', background: 'none', fontFamily: 'inherit', cursor: 'pointer' }}
+          >
+            <MoreHorizIcon color="inherit" />
+            More
+          </Box>
+        ) : null}
+      </Box>
+      <Drawer anchor="bottom" open={moreOpen} onClose={() => setMoreOpen(false)} aria-label="More" slotProps={{ paper: { sx: { borderRadius: '16px 16px 0 0', pb: 'max(8px, env(safe-area-inset-bottom))' } } }}>
+        <List aria-label="More pages" sx={{ p: 1.5 }}>
+          {rest.map((item) => (
+            <ListItemButton key={item.to} component={NavLink} to={item.to} end={isExactOnly(item, nav)} onClick={() => setMoreOpen(false)} sx={{ minHeight: 48, borderRadius: 1 }}>
+              <ListItemIcon sx={{ minWidth: 40 }}>{item.icon}</ListItemIcon>
+              <ListItemText primary={item.label} />
+            </ListItemButton>
+          ))}
+        </List>
+      </Drawer>
+    </>
   );
 }
 
-function TopBar({ portalName, phone }: { portalName: string; phone: boolean }) {
+/** Who the signed-in person is to the platform, in the words the app uses for them. */
+function describeStanding(session: { isOwner: boolean; organization: { domain: OrganizationDomain } }): string {
+  if (session.organization.domain === OrganizationDomain.Investor) return 'Investor';
+  if (session.organization.domain === OrganizationDomain.Investee) return 'Investee';
+  return session.isOwner ? 'Vouchline Owner' : 'Staff';
+}
+
+function TopBar({ phone }: { phone: boolean }) {
   const { session, signOut } = useSession();
   const { mode, toggleMode } = useThemeMode();
   const navigate = useNavigate();
@@ -208,7 +251,7 @@ function TopBar({ portalName, phone }: { portalName: string; phone: boolean }) {
       <Typography sx={{ fontWeight: 600 }}>
         {session.firstName} {session.lastName}
       </Typography>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         {session.roleName ?? (session.isOwner ? `${session.organization.name} owner` : session.organization.name)}
       </Typography>
     </Box>
@@ -229,15 +272,18 @@ function TopBar({ portalName, phone }: { portalName: string; phone: boolean }) {
       }}
     >
       {phone ? <Logo size={30} wordmark={false} /> : null}
-      <Typography sx={{ fontWeight: 600 }}>{session.organization.name}</Typography>
+      <Typography noWrap sx={{ fontWeight: 600, minWidth: 0 }}>
+        {session.organization.name}
+      </Typography>
       <Chip
         size="small"
-        label={portalName}
+        label={describeStanding(session)}
         sx={(theme) => ({
-          height: 24,
-          fontSize: '0.75rem',
+          flexShrink: 0,
+          height: 26,
+          fontWeight: 600,
           color: 'primary.main',
-          backgroundColor: alpha(theme.palette.primary.main, 0.1),
+          backgroundColor: alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.2 : 0.1),
         })}
       />
       <Box sx={{ flex: 1 }} />

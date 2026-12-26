@@ -53,7 +53,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
               {title}
             </Typography>
             {subtitle ? (
-              <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+              <Typography color="textSecondary" sx={{ mt: 0.5 }}>
                 {subtitle}
               </Typography>
             ) : null}

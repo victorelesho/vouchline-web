@@ -18,7 +18,7 @@ export function LoadMore({ shown, total, hasMore, loading, onLoadMore }: LoadMor
           {loading ? 'Loading…' : 'Load more'}
         </Button>
       ) : null}
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         {total === undefined ? `Showing ${shown}` : `Showing ${shown} of ${total}`}
       </Typography>
     </Box>

@@ -53,3 +53,10 @@ export interface CursorPage<T> {
   items: T[];
   nextCursor: string | null;
 }
+
+/** What a list can be asked for besides its page: typed search text and the column to sort by. */
+export interface SearchSortParams {
+  search?: string;
+  sortBy?: string;
+  sortDirection?: 'asc' | 'desc';
+}

@@ -48,7 +48,7 @@ export function InvesteeTransactionPage() {
       />
       <SectionCard title="Investors with access" description="Investors who can read the records of this transaction.">
         {transaction.investorsWithAccess.length === 0 ? (
-          <Typography color="text.secondary">No investors have access to your records yet.</Typography>
+          <Typography color="textSecondary">No investors have access to your records yet.</Typography>
         ) : (
           <RecordList label="Investors with access">
             {transaction.investorsWithAccess.map((investor) => (

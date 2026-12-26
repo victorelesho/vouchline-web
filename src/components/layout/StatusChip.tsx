@@ -24,7 +24,6 @@ export function StatusChip({ label, tone }: StatusChipProps) {
         color: colorFor(theme, tone),
         backgroundColor: alpha(colorFor(theme, tone), 0.1),
         height: 24,
-        fontSize: '0.8125rem',
         '& .MuiChip-label': { paddingInline: '6px 10px' },
         '&::before': {
           content: '""',

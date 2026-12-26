@@ -30,7 +30,7 @@ export function TotalsCards({ totals, openAlertCount }: { totals: Exposure | und
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: `repeat(${showAlerts ? 4 : 3}, 1fr)` }, gap: 2 }}>
       {cards.map((card) => (
         <Card key={card.label} sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             {card.label}
           </Typography>
           {card.value ? (
@@ -38,18 +38,18 @@ export function TotalsCards({ totals, openAlertCount }: { totals: Exposure | und
           ) : (
             <Skeleton width={160} height={40} />
           )}
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             {card.hint}
           </Typography>
         </Card>
       ))}
       {showAlerts ? (
         <Card sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             Open alerts
           </Typography>
           <Typography sx={{ fontSize: '1.5rem', fontWeight: 600, lineHeight: 1.2 }}>{openAlertCount}</Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             Risks Vouchline is following
           </Typography>
         </Card>
@@ -61,7 +61,7 @@ export function TotalsCards({ totals, openAlertCount }: { totals: Exposure | und
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, minWidth: 0 }}>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         {label}
       </Typography>
       <Box sx={{ overflowWrap: 'anywhere' }}>{children}</Box>

@@ -25,7 +25,7 @@ export function PortalRisks({ transactionId, scope, alerts, recommendations }: P
       <SectionCard title="Risks" description="Alerts raised on this transaction. Only Vouchline closes an alert, with a note.">
         {alertQuery.isPending ? <Skeleton variant="rounded" height={80} /> : null}
         {alertQuery.isError ? <Typography color="error">{describeError(alertQuery.error)}</Typography> : null}
-        {alertQuery.isSuccess && open.length === 0 ? <Typography color="text.secondary">No open alerts.</Typography> : null}
+        {alertQuery.isSuccess && open.length === 0 ? <Typography color="textSecondary">No open alerts.</Typography> : null}
         {open.length > 0 ? <AlertList alerts={open} /> : null}
         {resolved.length > 0 ? (
           <>
@@ -39,7 +39,7 @@ export function PortalRisks({ transactionId, scope, alerts, recommendations }: P
       <SectionCard title="Recommendations" description="What Vouchline has asked for, and by when.">
         {recommendationQuery.isPending ? <Skeleton variant="rounded" height={60} /> : null}
         {recommendationQuery.isError ? <Typography color="error">{describeError(recommendationQuery.error)}</Typography> : null}
-        {recommendationQuery.isSuccess && recommendationQuery.data.length === 0 ? <Typography color="text.secondary">No recommendations.</Typography> : null}
+        {recommendationQuery.isSuccess && recommendationQuery.data.length === 0 ? <Typography color="textSecondary">No recommendations.</Typography> : null}
         {recommendationQuery.data && recommendationQuery.data.length > 0 ? <RecommendationList items={recommendationQuery.data} /> : null}
       </SectionCard>
     </>

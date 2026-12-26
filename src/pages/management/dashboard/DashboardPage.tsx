@@ -1,4 +1,4 @@
-import { Box, Card, Skeleton, Typography } from '@mui/material';
+import { Box, Card, Link, Skeleton, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import { useSession } from '../../../components/auth/SessionProvider';
 import { formatDateTime } from '../../../components/date-time';
@@ -25,7 +25,7 @@ interface StatCardProps {
 function StatCard({ label, value, hint, to }: StatCardProps) {
   return (
     <Card component={RouterLink} to={to} sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 0.5, textDecoration: 'none', color: 'inherit', '&:hover': { backgroundColor: 'action.hover' } }}>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         {label}
       </Typography>
       {value === undefined ? (
@@ -33,7 +33,7 @@ function StatCard({ label, value, hint, to }: StatCardProps) {
       ) : (
         <Typography sx={{ fontSize: '1.5rem', fontWeight: 600, lineHeight: 1.2 }}>{value < 0 ? '—' : value}</Typography>
       )}
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         {hint}
       </Typography>
     </Card>
@@ -73,7 +73,7 @@ export function DashboardPage() {
         <>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: 2 }}>
             <StatCard label="Team members" value={staff.data} hint="Active staff" to="/management/team" />
-            <StatCard label="Pending team invitations" value={invited.data} hint="Waiting to be accepted" to="/management/team" />
+            <StatCard label="Pending team invitations" value={invited.data} hint="Staff invitations waiting to be accepted" to="/management/team" />
             <StatCard label="Investors" value={investors.data} hint="Organizations" to="/management/organizations" />
             <StatCard label="Investees" value={investees.data} hint="Organizations" to="/management/organizations" />
           </Box>
@@ -82,9 +82,9 @@ export function DashboardPage() {
               <Typography variant="h2" component="h2">
                 Recent activity
               </Typography>
-              <Typography component={RouterLink} to="/management/history" variant="body2" color="primary" sx={{ textDecoration: 'none' }}>
+              <Link component={RouterLink} to="/management/history" variant="body2">
                 View all
-              </Typography>
+              </Link>
             </Box>
             {recent.isPending ? (
               <Skeleton variant="rounded" height={96} />
@@ -96,14 +96,14 @@ export function DashboardPage() {
                       {ACTIVITY_ACTION_LABEL[entry.action] ?? entry.action}
                       {entry.actor ? <Secondary> · {personName(entry.actor)}</Secondary> : null}
                     </span>
-                    <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
+                    <Typography variant="body2" color="textSecondary" sx={{ whiteSpace: 'nowrap' }}>
                       {formatDateTime(entry.occurredDateTime, timeZone)}
                     </Typography>
                   </Box>
                 ))}
               </Box>
             ) : (
-              <Typography color="text.secondary">Activity appears here as people sign in and access changes.</Typography>
+              <Typography color="textSecondary">Activity appears here as people sign in and access changes.</Typography>
             )}
           </Card>
         </>

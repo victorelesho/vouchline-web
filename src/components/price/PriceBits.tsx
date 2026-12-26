@@ -1,10 +1,12 @@
-import { Box, Typography } from '@mui/material';
+import { alpha, Box, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
 import { PriceKind, PriceStatus, type MarketPrice, type Rate } from '../../entities/price/price.interface';
 import { formatCalendarDate, formatDateTime } from '../date-time';
+import { LabelledValue } from '../layout/LabelledValue';
 import { StatusChip, type StatusTone } from '../layout/StatusChip';
 import { useSession } from '../auth/SessionProvider';
 import { useMoney } from '../money';
+import { PriceHistoryChart } from './PriceHistoryChart';
 
 const KIND_TONE: Record<PriceKind, StatusTone> = {
   [PriceKind.LiveSource]: 'success',
@@ -27,7 +29,7 @@ export function PriceLabel({ price }: { price: MarketPrice }) {
 export function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Box>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         {label}
       </Typography>
       <Box sx={{ fontWeight: 600 }}>{children}</Box>
@@ -46,32 +48,62 @@ export function RateText({ rate }: { rate: Rate }) {
   );
 }
 
-/** The price per tonne, with a naira estimate that carries its rate when the source quotes another currency (R31). */
-export function PriceFigures({ price }: { price: MarketPrice }) {
+/**
+ * One price, laid out in two zones: on the left the figure and the facts behind it (where it comes from, which
+ * period, when it was renewed, the exchange rate), on the right its history. A phone stacks them (R29 to R31).
+ * The price per tonne carries a naira estimate with its rate when the source quotes another currency.
+ */
+export function PriceBody({ price }: { price: MarketPrice }) {
   const { format } = useMoney();
   const { session } = useSession();
-  if (!price.price) return <Typography>Unavailable: no price has been received yet.</Typography>;
+  if (!price.price) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Typography color="textSecondary">Unavailable: no price has been received yet.</Typography>
+        <PriceHistoryChart price={price} />
+      </Box>
+    );
+  }
+  const timeZone = session?.businessTimezone ?? 'UTC';
+  // With no chart beside them, the facts use the full width in three columns instead of a narrow stack.
+  const solo = price.history.length <= 1;
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-      <Typography sx={{ fontWeight: 600 }}>
-        {format(price.price)} per tonne
-        {price.estimate ? ' (benchmark)' : ''}
-      </Typography>
-      {price.estimate ? (
-        <Typography>
-          About {format(price.estimate.price)} per tonne, an estimate at the exchange rate shown below.
-        </Typography>
-      ) : null}
-      <Typography variant="body2" color="text.secondary">
-        {price.basis} · {price.sourceName}
-        {price.observedDate ? ` · for ${formatCalendarDate(price.observedDate)}` : ''}
-        {price.updatedDateTime ? ` · updated ${formatDateTime(price.updatedDateTime, session?.businessTimezone ?? 'UTC')}` : ''}
-      </Typography>
-      {price.estimate ? (
-        <Typography variant="body2" color="text.secondary">
-          <RateText rate={price.estimate.rate} />
-        </Typography>
-      ) : null}
+    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: solo ? 'minmax(0, 1fr)' : 'minmax(260px, 320px) minmax(0, 1fr)' }, gap: { xs: 3, md: 4 }, alignItems: 'start' }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box>
+          <Typography sx={{ fontSize: '1.375rem', fontWeight: 600, lineHeight: 1.3, letterSpacing: '-0.01em' }}>
+            {format(price.price)} per tonne
+            {price.estimate ? ' (benchmark)' : ''}
+          </Typography>
+          {price.estimate ? (
+            <Typography color="textSecondary" sx={{ mt: 0.5 }}>
+              About {format(price.estimate.price)} per tonne, an estimate at the exchange rate shown here.
+            </Typography>
+          ) : null}
+        </Box>
+        <Box
+          component="dl"
+          sx={(theme) => ({
+            m: 0,
+            display: 'grid',
+            gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: solo ? 'repeat(3, minmax(0, 1fr))' : 'repeat(2, minmax(0, 1fr))' },
+            gap: 2,
+            pt: 2,
+            borderTop: `1px solid ${alpha(theme.palette.text.primary, 0.08)}`,
+          })}
+        >
+          <LabelledValue label="Source">{price.sourceName}</LabelledValue>
+          {price.observedDate ? <LabelledValue label="For">{formatCalendarDate(price.observedDate)}</LabelledValue> : null}
+          <LabelledValue label="Basis" wide={!solo}>{price.basis}</LabelledValue>
+          {price.updatedDateTime ? <LabelledValue label="Updated">{formatDateTime(price.updatedDateTime, timeZone)}</LabelledValue> : null}
+          {price.estimate ? (
+            <LabelledValue label="Exchange rate" wide={!solo}>
+              <RateText rate={price.estimate.rate} />
+            </LabelledValue>
+          ) : null}
+        </Box>
+      </Box>
+      <PriceHistoryChart price={price} />
     </Box>
   );
 }

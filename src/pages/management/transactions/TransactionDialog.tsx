@@ -1,5 +1,5 @@
 import { object, string, type InferType } from 'yup';
-import { FormDateField, FormSelectField, FormTextField, requiredText, useForm, yupResolver } from '../../../components/forms';
+import { FormDateField, FormOrganizationField, FormSelectField, FormTextField, requiredText, useForm, yupResolver } from '../../../components/forms';
 import { FormDialog } from '../../../components/layout/FormDialog';
 import {
   basisPointsToPercentInput,
@@ -13,7 +13,6 @@ import {
   useMoney,
   volumeToTonnesInput,
 } from '../../../components/money';
-import { useQuery } from '../../../components/query';
 import { VolumeInputUnit } from '../../../entities/money/money.interface';
 import { COMMODITY_OPTIONS, type Commodity } from '../../../entities/transaction/commodity.enum';
 import type { TransactionDetail, UpdateTransaction } from '../../../entities/transaction/transaction.interface';
@@ -73,12 +72,6 @@ function TransactionForm({ onClose, transaction, onSaved }: Props) {
         shortfallThreshold: '10',
       };
   const { control, handleSubmit, setError } = useForm<Values>({ resolver: yupResolver(schema), defaultValues: initial });
-  const investees = useQuery({
-    queryKey: [MANAGEMENT_KEY, 'options', 'INVESTEE'],
-    queryFn: () => transactionService.organizationOptions('INVESTEE'),
-    enabled: !editing,
-  });
-
   const action = useSubmit(
     async (values: Values) => {
       const threshold = percentToBasisPoints(values.shortfallThreshold) ?? 0;
@@ -134,12 +127,13 @@ function TransactionForm({ onClose, transaction, onSaved }: Props) {
       })}
     >
       {editing ? null : (
-        <FormSelectField
+        <FormOrganizationField
           control={control}
           name="_investeeOrganizationId"
           label="Investee"
           required
-          options={(investees.data ?? []).map((option) => ({ value: option._id, label: option.name }))}
+          cacheKey={[MANAGEMENT_KEY, 'options', 'INVESTEE']}
+          search={(text) => transactionService.organizationOptions('INVESTEE', text)}
         />
       )}
       <FormSelectField control={control} name="commodity" label="Commodity" required options={COMMODITY_OPTIONS} />

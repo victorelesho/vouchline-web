@@ -189,12 +189,12 @@ function EditorForm({ report, transaction, onClose, onOpenEvidence }: Props & { 
           </Button>
           <input ref={fileInput} type="file" accept={ACCEPTED} hidden aria-label="Add an evidence file" onChange={(event) => choose(event.target.files)} />
         </Box>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           PDF, JPEG or PNG, up to 10 MB each. Photos are shrunk to about 250 KB.
         </Typography>
         {uploadError ? <Alert severity="error">{uploadError}</Alert> : null}
         {evidenceOptions.length === 0 ? (
-          <Typography color="text.secondary">No files yet.</Typography>
+          <Typography color="textSecondary">No files yet.</Typography>
         ) : (
           report.evidence
             .filter((evidence) => !evidence.archived)
@@ -226,7 +226,7 @@ function EditorForm({ report, transaction, onClose, onOpenEvidence }: Props & { 
             Add a finding
           </Button>
         </Box>
-        {findings.fields.length === 0 ? <Typography color="text.secondary">No findings yet. A report needs at least one before it can be verified.</Typography> : null}
+        {findings.fields.length === 0 ? <Typography color="textSecondary">No findings yet. A report needs at least one before it can be verified.</Typography> : null}
         {findings.fields.map((field, index) => {
           const stated = watched?.[index]?.basis === FindingBasis.Stated;
           return (

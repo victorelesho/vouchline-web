@@ -29,5 +29,5 @@ const OWNER_PAGES: NavItem[] = [
 export function ManagementLayout() {
   const { session } = useSession();
   const nav = session?.isOwner ? [DASHBOARD, TRANSACTIONS, PRICES, WORK_QUEUE, ...OWNER_PAGES] : [DASHBOARD, TRANSACTIONS, PRICES, WORK_QUEUE];
-  return <AppShell nav={nav} portalName="Management" />;
+  return <AppShell nav={nav} />;
 }

@@ -35,8 +35,8 @@ export const transactionService = {
   archive: (id: string, version: number) => http.post<void>(`${base(id)}/archive`, { version }),
   /** R36: owner only. */
   close: (id: string, version: number) => http.post<TransactionDetail>(`${base(id)}/close`, { version }),
-  organizationOptions: (domain: 'INVESTOR' | 'INVESTEE') =>
-    http.get<OrganizationOption[]>('/transactions/lookups/organizations', { domain }),
+  organizationOptions: (domain: 'INVESTOR' | 'INVESTEE', search?: string) =>
+    http.get<OrganizationOption[]>('/transactions/lookups/organizations', { domain, ...(search ? { search } : {}) }),
 
   addPosition: (id: string, input: { _investorOrganizationId: string; capitalInput: string }) =>
     http.post<Position>(`${base(id)}/positions`, input),

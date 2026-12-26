@@ -10,7 +10,9 @@ import { useState } from 'react';
 import { describeError } from '../../../components/http';
 import { ConfirmDialog } from '../../../components/layout/ConfirmDialog';
 import { DataView, type Column, type RowAction } from '../../../components/layout/DataView';
+import { SearchBox, useListControls } from '../../../components/layout/list-controls';
 import { RefreshButton } from '../../../components/layout/RefreshButton';
+import { ToolbarRow } from '../../../components/layout/ToolbarRow';
 import { FilterChips } from '../../../components/layout/FilterChips';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { StatusChip, type StatusTone } from '../../../components/layout/StatusChip';
@@ -52,12 +54,13 @@ export function TeamPage() {
   const [roleFor, setRoleFor] = useState<Member | null>(null);
   const [pending, setPending] = useState<Pending>(null);
   const [pageSize, setPageSize] = useState(25);
+  const controls = useListControls();
 
   const query = useInfiniteQuery({
-    queryKey: ['team', filter, pageSize],
+    queryKey: ['team', filter, pageSize, controls.key],
     initialPageParam: 0,
     queryFn: ({ pageParam }) =>
-      teamService.list({ skip: pageParam, limit: pageSize, status: filter === 'ALL' ? undefined : filter }),
+      teamService.list({ skip: pageParam, limit: pageSize, status: filter === 'ALL' ? undefined : filter, ...controls.params }),
     getNextPageParam: (last, pages) => {
       const loaded = pages.reduce((sum, page) => sum + page.items.length, 0);
       return loaded < last.total ? loaded : undefined;
@@ -91,7 +94,7 @@ export function TeamPage() {
 
   const columns: Column<Member>[] = [
     {
-      key: 'name', flex: 1.4, minWidth: 240,
+      key: 'name', sortKey: 'name', flex: 1.4, minWidth: 240,
       header: 'Name',
       cell: (m) => (
         <>
@@ -100,9 +103,9 @@ export function TeamPage() {
         </>
       ),
     },
-    { key: 'email', header: 'Email', flex: 1.8, minWidth: 280, cell: (m) => <Secondary>{m.email}</Secondary> },
+    { key: 'email', sortKey: 'email', header: 'Email', flex: 1.8, minWidth: 280, cell: (m) => <Secondary>{m.email}</Secondary> },
     { key: 'role', header: 'Role', flex: 0.8, cell: (m) => m.roleName ?? (m.isOwner ? 'Owner' : '—') },
-    { key: 'status', header: 'Status', flex: 0.8, cell: (m) => <StatusChip {...STATUS[m.status]} /> },
+    { key: 'status', sortKey: 'status', header: 'Status', flex: 0.8, cell: (m) => <StatusChip {...STATUS[m.status]} /> },
   ];
 
   const actions = (m: Member): RowAction[] => {
@@ -149,12 +152,15 @@ export function TeamPage() {
         onLoadNext={() => void query.fetchNextPage()}
         pageSize={pageSize}
         onPageSizeChange={setPageSize}
-        resetKey={`${filter}-${pageSize}`}
+        resetKey={`${filter}-${pageSize}-${controls.key}`}
+        sort={controls.sort}
+        onSortChange={controls.setSort}
         toolbar={
-          <>
+          <ToolbarRow>
+            <SearchBox label="Search team" value={controls.typed} onChange={controls.setTyped} />
             <FilterChips label="Filter by status" options={FILTERS} value={filter} onChange={setFilter} />
             <RefreshButton onClick={() => void query.refetch()} busy={query.isFetching} />
-          </>
+          </ToolbarRow>
         }
         emptyText={filter === 'ALL' ? 'No team members yet. Invite your first staff member.' : 'No team members have this status.'}
       />

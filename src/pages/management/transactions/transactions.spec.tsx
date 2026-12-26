@@ -83,13 +83,37 @@ describe('the staff transaction list (README sec. 4)', { timeout: 30_000 }, () =
     vi.mocked(sessionService.current).mockResolvedValue(makeSession({ isOwner: false, permissions: ['transaction.manage'] }));
     renderRoute('/management/transactions');
     expect(await screen.findByRole('button', { name: 'New transaction' })).toBeTruthy();
-    expect((await screen.findAllByText('₦100,000,000.00')).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText('₦80,000,000.00')).length).toBeGreaterThan(0);
+  });
+
+  it('keeps Deployed and Repaid out of the grid and shows them, exact, in the row details', async () => {
+    vi.mocked(sessionService.current).mockResolvedValue(makeSession({ isOwner: false, permissions: [] }));
+    const user = userEvent.setup();
+    renderRoute('/management/transactions');
+    await screen.findAllByText('₦80,000,000.00');
+    expect(screen.queryByText('₦100,000,000.00')).toBeNull();
+    await user.click(await screen.findByRole('button', { name: 'View details' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('₦100,000,000.00')).toBeTruthy();
+    expect(within(dialog).getByText('₦20,000,000.00')).toBeTruthy();
+  });
+
+  it('asks the server for the typed text, after a short pause, and for the column the person sorts by', async () => {
+    vi.mocked(sessionService.current).mockResolvedValue(makeSession({ isOwner: false, permissions: [] }));
+    renderRoute('/management/transactions');
+    await screen.findAllByText('₦80,000,000.00');
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search transactions' }), 'alpha');
+    await waitFor(() => expect(transactionService.list).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'alpha' })));
+    const header = screen.getByRole('columnheader', { name: /Investee/ });
+    header.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(transactionService.list).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'alpha', sortBy: 'investee', sortDirection: 'asc' })));
   });
 
   it('hides "New transaction" from staff without the permission', async () => {
     vi.mocked(sessionService.current).mockResolvedValue(makeSession({ isOwner: false, permissions: [] }));
     renderRoute('/management/transactions');
-    await screen.findAllByText('₦100,000,000.00');
+    await screen.findAllByText('₦80,000,000.00');
     expect(screen.queryByRole('button', { name: 'New transaction' })).toBeNull();
   });
 });
@@ -127,9 +151,12 @@ describe('the staff transaction detail', { timeout: 30_000 }, () => {
     const user = userEvent.setup();
     renderRoute('/management/transactions/t1');
     await user.click(await screen.findByRole('tab', { name: 'Positions and repayments' }));
-    const edit = await screen.findByRole('button', { name: 'Edit capital' });
-    expect((edit as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.queryByRole('button', { name: 'Record repayment' })).toBeNull();
+    // Several actions sit in the three-dot menu; the locked one is disabled and says why.
+    await user.click(await screen.findByRole('button', { name: 'Actions' }));
+    const edit = await screen.findByRole('menuitem', { name: /Edit capital/ });
+    expect(edit.getAttribute('aria-disabled')).toBe('true');
+    expect(within(edit).getByText('Capital is locked once a repayment has been entered.')).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: /Record repayment/ })).toBeNull();
   });
 
   it('shows a clear message and reloads when someone else changed the record (STALE_RECORD)', async () => {

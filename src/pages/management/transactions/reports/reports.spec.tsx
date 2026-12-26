@@ -96,9 +96,13 @@ describe('the Reports tab (README R7 to R13)', { timeout: 30_000 }, () => {
     const user = userEvent.setup();
     renderRoute('/management/transactions/t1');
     await user.click(await screen.findByRole('tab', { name: 'Reports' }));
-    expect(await screen.findByRole('button', { name: 'Edit' })).toBeTruthy();
+    const actions = await screen.findByRole('button', { name: 'Actions' });
     expect(screen.getByRole('button', { name: 'New report' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Verify' })).toBeNull();
+    // A draft offers Edit and Archive, so they sit in the three-dot menu.
+    await user.click(actions);
+    expect(await screen.findByRole('menuitem', { name: 'Edit' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'Verify' })).toBeNull();
   });
 
   it('R8: shows the backend message when someone tries to verify their own report', async () => {

@@ -11,7 +11,7 @@ const FULL_BAR = 10_000;
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <Box>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         {label}
       </Typography>
       <Box sx={{ fontWeight: 600 }}>{children}</Box>
@@ -45,7 +45,7 @@ export function VerificationSummary({ expectedVolume, verification }: Props) {
             aria-label="Verified as a share of expected"
             sx={{ height: 8, borderRadius: 4 }}
           />
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
+          <Typography variant="body2" color="textSecondary" sx={{ mt: 0.75 }}>
             {formatBasisPoints(verifiedBasisPoints)} of the expected volume is verified.
           </Typography>
         </Box>

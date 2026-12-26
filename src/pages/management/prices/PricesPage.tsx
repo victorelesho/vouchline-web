@@ -5,8 +5,7 @@ import { useIsOwner } from '../../../components/auth/useCan';
 import { describeError } from '../../../components/http';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { SectionCard } from '../../../components/layout/SectionCard';
-import { PriceHistoryChart } from '../../../components/price/PriceHistoryChart';
-import { PriceFigures, PriceLabel, PriceStatusChip, RateText } from '../../../components/price/PriceBits';
+import { PriceBody, PriceLabel, PriceStatusChip, RateText } from '../../../components/price/PriceBits';
 import { useQuery } from '../../../components/query';
 import type { MarketPrice } from '../../../entities/price/price.interface';
 import { priceService } from '../../../entities/price/price.service';
@@ -29,7 +28,7 @@ export function PricesPage() {
       {query.error ? <Alert severity="error">{describeError(query.error)}</Alert> : null}
       {!data && !query.error ? <Skeleton variant="rounded" height={140} /> : null}
       {data?.prices.map((price) => (
-        <Card key={price.commodity} sx={{ p: { xs: 2, sm: 3 }, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Card key={price.commodity} sx={{ p: { xs: 2, sm: 3 }, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, justifyContent: 'space-between' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
               <Typography variant="h2" component="h2">
@@ -44,10 +43,9 @@ export function PricesPage() {
               </Button>
             ) : null}
           </Box>
-          <PriceFigures price={price} />
-          <PriceHistoryChart price={price} />
+          <PriceBody price={price} />
           {!price.settable ? (
-            <Typography variant="body2" color="text.secondary">
+            <Typography color="textSecondary">
               This price comes from a live source and cannot be entered by hand.
             </Typography>
           ) : null}
@@ -56,7 +54,7 @@ export function PricesPage() {
       {data ? (
         <SectionCard title="Exchange rate" description="Used to estimate naira values of prices quoted in US dollars. Rates by ExchangeRate-API (exchangerate-api.com).">
           {data.rate ? (
-            <Typography>
+            <Typography color="textSecondary">
               <RateText rate={data.rate} />
             </Typography>
           ) : (

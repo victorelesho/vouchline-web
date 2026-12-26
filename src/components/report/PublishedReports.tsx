@@ -34,7 +34,7 @@ export function PublishedReports({ transactionId, scope, list, evidenceFile, mil
     <>
       {query.data.length === 0 ? (
         <SectionCard title="Reports" description="Monitoring reports appear here once Vouchline has verified and published them.">
-          <Typography color="text.secondary">No published reports yet.</Typography>
+          <Typography color="textSecondary">No published reports yet.</Typography>
         </SectionCard>
       ) : (
         query.data.map((report) => <ReportCard key={report._id} report={report} milestones={milestones} onOpenEvidence={setViewing} />)

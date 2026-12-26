@@ -27,8 +27,8 @@ export function RecordRow({ title, detail, trailing, actions }: RecordRowProps) 
       })}
     >
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Box sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{title}</Box>
-        {detail ? <Box sx={{ color: 'text.secondary', fontSize: '0.8125rem' }}>{detail}</Box> : null}
+        <Box sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{title}</Box>
+        {detail ? <Box sx={{ color: 'text.secondary', fontSize: '0.875rem', fontWeight: 400 }}>{detail}</Box> : null}
       </Box>
       {trailing ? <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>{trailing}</Box> : null}
       {actions && actions.length > 0 ? <RowMenu actions={actions} /> : null}

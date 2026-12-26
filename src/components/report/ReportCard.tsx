@@ -1,7 +1,7 @@
 import AttachFileOutlinedIcon from '@mui/icons-material/AttachFileOutlined';
 import { Box, Button, Typography } from '@mui/material';
-import type { ReactNode } from 'react';
 import { formatCalendarDate, formatDateTime } from '../date-time';
+import { RowMenu, type RowAction } from '../layout/DataView';
 import { SectionCard } from '../layout/SectionCard';
 import { StatusChip, type StatusTone } from '../layout/StatusChip';
 import { formatVolume } from '../money';
@@ -30,7 +30,7 @@ function personName(actor: ReportActor): string {
 function ActorLine({ label, actor }: { label: string; actor: ReportActor }) {
   const { session } = useSession();
   return (
-    <Typography variant="body2" color="text.secondary">
+    <Typography variant="body2" color="textSecondary">
       {label} {personName(actor)} · {formatDateTime(actor.occurredDateTime, session?.businessTimezone ?? 'UTC')}
     </Typography>
   );
@@ -41,12 +41,16 @@ interface Props {
   /** The transaction's milestones, so a finding can name the ones it marks met. */
   milestones: Milestone[];
   onOpenEvidence: (evidence: Evidence) => void;
-  /** Buttons for what this person may do with the version. */
-  actions?: ReactNode;
+  /** What this person may do with the version: one shows as an icon, two or more in the three-dot menu. */
+  actions?: RowAction[];
+  /** The next step of the report's life (verify, publish), shown as a labelled button so it is not missed among the menu items. */
+  nextStep?: RowAction;
+  /** An action is running, so the menu waits. */
+  busy?: boolean;
 }
 
 /** One version of a report: its findings with their basis, the evidence, and who did what and when (R9 to R14). */
-export function ReportCard({ report, milestones, onOpenEvidence, actions }: Props) {
+export function ReportCard({ report, milestones, onOpenEvidence, actions, nextStep, busy }: Props) {
   const status = STATUS[report.status];
   const evidenceById = new Map(report.evidence.map((evidence) => [evidence._id, evidence]));
   const milestoneName = (id: string) => milestones.find((milestone) => milestone._id === id)?.name ?? 'A milestone';
@@ -58,35 +62,40 @@ export function ReportCard({ report, milestones, onOpenEvidence, actions }: Prop
         <>
           <StatusChip {...status} />
           {report.status === ReportStatus.Published && !report.current ? <StatusChip label="Replaced by a later version" tone="neutral" /> : null}
-          {actions}
+          {nextStep ? (
+            <Button size="small" variant="outlined" startIcon={nextStep.icon} disabled={busy} onClick={nextStep.onClick}>
+              {nextStep.label}
+            </Button>
+          ) : null}
+          {actions && actions.length > 0 ? <RowMenu actions={actions} busy={busy} /> : null}
         </>
       }
     >
       {report.summary ? <Typography sx={{ overflowWrap: 'anywhere' }}>{report.summary}</Typography> : null}
 
       {report.findings.length === 0 ? (
-        <Typography color="text.secondary">No findings yet.</Typography>
+        <Typography color="textSecondary">No findings yet.</Typography>
       ) : (
         <Box component="ul" aria-label="Findings" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           {report.findings.map((finding) => (
             <Box key={finding._id} component="li" sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
               <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                 <StatusChip label={FINDING_BASIS_LABEL[finding.basis]} tone={finding.basis === FindingBasis.Stated ? 'warning' : 'success'} />
-                {finding.basis === FindingBasis.Stated ? <Typography variant="body2" color="text.secondary">Unconfirmed</Typography> : null}
+                {finding.basis === FindingBasis.Stated ? <Typography variant="body2" color="textSecondary">Unconfirmed</Typography> : null}
               </Box>
               <Typography sx={{ overflowWrap: 'anywhere' }}>{finding.statement}</Typography>
               {finding.volume ? (
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="textSecondary">
                   Volume: {formatVolume(finding.volume)}
                 </Typography>
               ) : null}
               {finding.procurementComplete ? (
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="textSecondary">
                   Says procurement is complete.
                 </Typography>
               ) : null}
               {finding.milestoneIds.length > 0 ? (
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="textSecondary">
                   Marks met: {finding.milestoneIds.map(milestoneName).join(', ')}
                 </Typography>
               ) : null}
@@ -112,7 +121,7 @@ export function ReportCard({ report, milestones, onOpenEvidence, actions }: Prop
         {report.verifiedBy ? <ActorLine label="Verified by" actor={report.verifiedBy} /> : null}
         {report.publishedBy ? <ActorLine label="Published by" actor={report.publishedBy} /> : null}
         {report.returns.map((entry) => (
-          <Typography key={`${entry.by.occurredDateTime}-${entry.reason}`} variant="body2" color="text.secondary">
+          <Typography key={`${entry.by.occurredDateTime}-${entry.reason}`} variant="body2" color="textSecondary">
             Returned to draft by {personName(entry.by)}: {entry.reason}
           </Typography>
         ))}

@@ -42,6 +42,13 @@ export enum ActivityAction {
   ReportArchived = 'REPORT_ARCHIVED',
   EvidenceUploaded = 'EVIDENCE_UPLOADED',
   EvidenceArchived = 'EVIDENCE_ARCHIVED',
+  AlertResolved = 'ALERT_RESOLVED',
+  PriceSet = 'PRICE_SET',
+  RecommendationCreated = 'RECOMMENDATION_CREATED',
+  RecommendationUpdated = 'RECOMMENDATION_UPDATED',
+  RecommendationDone = 'RECOMMENDATION_DONE',
+  RecommendationReopened = 'RECOMMENDATION_REOPENED',
+  RecommendationArchived = 'RECOMMENDATION_ARCHIVED',
 }
 
 /** The words shown for each action. `INVITATION_CANCELLED` reads "Removed invitation" (R52). */
@@ -88,4 +95,11 @@ export const ACTIVITY_ACTION_LABEL: Record<ActivityAction, string> = {
   [ActivityAction.ReportArchived]: 'Archived report',
   [ActivityAction.EvidenceUploaded]: 'Uploaded evidence',
   [ActivityAction.EvidenceArchived]: 'Archived evidence',
+  [ActivityAction.AlertResolved]: 'Resolved alert',
+  [ActivityAction.PriceSet]: 'Set market price',
+  [ActivityAction.RecommendationCreated]: 'Wrote recommendation',
+  [ActivityAction.RecommendationUpdated]: 'Changed recommendation',
+  [ActivityAction.RecommendationDone]: 'Marked recommendation done',
+  [ActivityAction.RecommendationReopened]: 'Reopened recommendation',
+  [ActivityAction.RecommendationArchived]: 'Removed recommendation',
 };

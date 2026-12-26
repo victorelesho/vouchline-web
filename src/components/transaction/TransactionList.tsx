@@ -2,11 +2,12 @@ import { Link } from '@mui/material';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import type { SkipLimitPage } from '../../entities/team/member.interface';
+import type { SearchSortParams, SkipLimitPage } from '../../entities/team/member.interface';
 import type { TransactionSummary } from '../../entities/transaction/transaction.interface';
 import { formatCalendarDate } from '../date-time';
 import { describeError } from '../http';
 import { DataView, type Column } from '../layout/DataView';
+import { SearchBox, useListControls } from '../layout/list-controls';
 import { RefreshButton } from '../layout/RefreshButton';
 import { Secondary } from '../layout/Secondary';
 import { useMoney } from '../money';
@@ -20,7 +21,7 @@ interface Props<T extends TransactionSummary> {
   basePath: string;
   /** Identifies the list and its filters, so a change of filter loads fresh pages. */
   queryKey: readonly unknown[];
-  fetchPage: (params: { skip: number; limit: number }) => Promise<SkipLimitPage<T>>;
+  fetchPage: (params: { skip: number; limit: number } & SearchSortParams) => Promise<SkipLimitPage<T>>;
   /** An investee already knows who the investee is. */
   showInvestee?: boolean;
   /** Filters, shown with the refresh button at the top of the list. */
@@ -32,10 +33,11 @@ interface Props<T extends TransactionSummary> {
 export function TransactionList<T extends TransactionSummary>({ label, basePath, queryKey, fetchPage, showInvestee = true, filters, emptyText }: Props<T>) {
   const { format } = useMoney();
   const [pageSize, setPageSize] = useState(25);
+  const controls = useListControls();
   const query = useInfiniteQuery({
-    queryKey: [...queryKey, pageSize],
+    queryKey: [...queryKey, pageSize, controls.key],
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => fetchPage({ skip: pageParam, limit: pageSize }),
+    queryFn: ({ pageParam }) => fetchPage({ skip: pageParam, limit: pageSize, ...controls.params }),
     getNextPageParam: (last, pages) => {
       const loaded = pages.reduce((sum, page) => sum + page.items.length, 0);
       return loaded < last.total ? loaded : undefined;
@@ -47,29 +49,32 @@ export function TransactionList<T extends TransactionSummary>({ label, basePath,
     {
       key: 'transaction',
       header: 'Transaction',
+      sortKey: 'commodity',
       flex: 1.6,
       minWidth: 220,
       cell: (row) => (
         <>
-          <Link component={RouterLink} to={`${basePath}/${row._id}`} underline="hover" sx={{ fontWeight: 600 }}>
+          <Link component={RouterLink} to={`${basePath}/${row._id}`} sx={{ fontWeight: 600 }}>
             {row.commodityName}
           </Link>{' '}
           <Secondary>· {row.activity}</Secondary>
         </>
       ),
     },
-    ...(showInvestee ? [{ key: 'investee', header: 'Investee', cell: (row: T) => row.investeeName } satisfies Column<T>] : []),
-    { key: 'start', header: 'Start', minWidth: 120, cell: (row) => formatCalendarDate(row.startDate) },
-    { key: 'status', header: 'Status', minWidth: 110, cell: (row) => <TransactionStatusChip status={row.status} /> },
-    { key: 'deployed', header: 'Deployed', minWidth: 150, cell: (row) => format(row.totals.deployed) },
-    { key: 'repaid', header: 'Repaid', minWidth: 150, cell: (row) => format(row.totals.repaid) },
-    { key: 'outstanding', header: 'Outstanding', minWidth: 150, cell: (row) => format(row.totals.outstanding) },
+    ...(showInvestee ? [{ key: 'investee', header: 'Investee', sortKey: 'investee', cell: (row: T) => row.investeeName } satisfies Column<T>] : []),
+    { key: 'start', header: 'Start', minWidth: 120, secondary: true, cell: (row) => formatCalendarDate(row.startDate) },
+    { key: 'status', header: 'Status', sortKey: 'status', minWidth: 110, cell: (row) => <TransactionStatusChip status={row.status} /> },
+    { key: 'deployed', align: 'right' as const, header: 'Deployed', minWidth: 150, secondary: true, cell: (row) => format(row.totals.deployed) },
+    { key: 'repaid', align: 'right' as const, header: 'Repaid', minWidth: 150, secondary: true, cell: (row) => format(row.totals.repaid) },
+    { key: 'outstanding', align: 'right' as const, header: 'Outstanding', minWidth: 150, cell: (row) => format(row.totals.outstanding) },
   ];
 
   return (
     <>
       {query.isError ? <Alert severity="error">{describeError(query.error)}</Alert> : null}
       <DataView
+        detailTitle={(row) => `${row.commodityName} · ${row.activity}`}
+        detailDescription="Everything on this transaction at a glance."
         label={label}
         columns={columns}
         getKey={(row) => row._id}
@@ -81,9 +86,12 @@ export function TransactionList<T extends TransactionSummary>({ label, basePath,
         onLoadNext={() => void query.fetchNextPage()}
         pageSize={pageSize}
         onPageSizeChange={setPageSize}
-        resetKey={`${queryKey.join('-')}-${pageSize}`}
+        resetKey={`${queryKey.join('-')}-${pageSize}-${controls.key}`}
+        sort={controls.sort}
+        onSortChange={controls.setSort}
         toolbar={
           <>
+            <SearchBox label="Search transactions" value={controls.typed} onChange={controls.setTyped} />
             {filters}
             <RefreshButton onClick={() => void query.refetch()} busy={query.isFetching} />
           </>

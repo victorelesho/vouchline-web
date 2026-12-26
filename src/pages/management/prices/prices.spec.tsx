@@ -75,8 +75,8 @@ describe('the Prices page (README R28 to R31)', { timeout: 30_000 }, () => {
   it('shows the history of each commodity: a range for many points, one price for one, and a plain note for none', async () => {
     vi.mocked(sessionService.current).mockResolvedValue(makeSession({ isOwner: false }));
     renderRoute('/management/prices');
-    expect(await screen.findByText(/3 prices, from 1 Sept 2026 to 1 Nov 2026\. Per tonne in USD\./)).toBeTruthy();
-    expect(screen.getByText(/One price so far, for 26 Dec 2026\. Per tonne in NGN\./)).toBeTruthy();
+    expect(await screen.findByText(/3 prices, from 1 Sept 2026 to 1 Nov 2026\. Per tonne, as quoted in US dollars \(not converted to naira\)\./)).toBeTruthy();
+    expect(screen.getByText(/One price so far, for 26 Dec 2026\. Per tonne, as quoted in naira\./)).toBeTruthy();
     expect(screen.getByText('No price history yet.')).toBeTruthy();
   });
 

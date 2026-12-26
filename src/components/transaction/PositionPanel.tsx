@@ -1,10 +1,10 @@
-import { Box, Typography } from '@mui/material';
-import type { ReactNode } from 'react';
+import { Typography } from '@mui/material';
 import { RepaymentEntryType, type RepaymentEntry } from '../../entities/repayment/repayment.interface';
 import type { Instalment } from '../../entities/schedule/schedule.interface';
 import type { Position } from '../../entities/transaction/transaction.interface';
 import { formatCalendarDate } from '../date-time';
-import type { RowAction } from '../layout/DataView';
+import { CardSection, FactsPanel } from '../layout/CardSection';
+import { RowMenu, type RowAction } from '../layout/DataView';
 import { RecordList, RecordRow } from '../layout/RecordRow';
 import { SectionCard } from '../layout/SectionCard';
 import { StatusChip } from '../layout/StatusChip';
@@ -14,43 +14,31 @@ interface Props {
   position: Position;
   /** A title for the card. Defaults to the investor's name. */
   title?: string;
-  /** Buttons such as "Record repayment" and "Add instalment", for those allowed to use them. */
-  action?: ReactNode;
+  /** What this person may do with the position, such as recording a repayment or adding an instalment. */
+  actions?: RowAction[];
   instalmentActions?: (instalment: Instalment) => RowAction[];
   ledgerActions?: (entry: RepaymentEntry) => RowAction[];
-}
-
-function Figure({ label, value }: { label: string; value: string }) {
-  return (
-    <Box>
-      <Typography variant="body2" color="text.secondary">
-        {label}
-      </Typography>
-      <Typography sx={{ fontWeight: 600 }}>{value}</Typography>
-    </Box>
-  );
 }
 
 /**
  * One investor's position: capital, what has come back, what is outstanding (R15, R16), the instalments it is
  * due (R23) and its repayment ledger (R18). The same card serves staff, the investor and the investee.
  */
-export function PositionPanel({ position, title, action, instalmentActions, ledgerActions }: Props) {
+export function PositionPanel({ position, title, actions, instalmentActions, ledgerActions }: Props) {
   const { format } = useMoney();
   return (
-    <SectionCard title={title ?? position.investorName} action={action}>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2 }}>
-        <Figure label="Capital" value={format(position.capital)} />
-        <Figure label="Repaid" value={format(position.repaid)} />
-        <Figure label="Outstanding" value={format(position.outstanding)} />
-      </Box>
+    <SectionCard title={title ?? position.investorName} action={actions && actions.length > 0 ? <RowMenu actions={actions} /> : undefined}>
+      <FactsPanel
+        facts={[
+          { label: 'Capital', value: format(position.capital) },
+          { label: 'Repaid', value: format(position.repaid) },
+          { label: 'Outstanding', value: format(position.outstanding) },
+        ]}
+      />
 
-      <Box>
-        <Typography variant="h3" component="h3" sx={{ mb: 0.5 }}>
-          Repayment instalments
-        </Typography>
+      <CardSection title="Repayment instalments">
         {position.instalments.length === 0 ? (
-          <Typography color="text.secondary" sx={{ py: 1 }}>
+          <Typography color="textSecondary">
             No instalments scheduled.
           </Typography>
         ) : (
@@ -77,14 +65,11 @@ export function PositionPanel({ position, title, action, instalmentActions, ledg
             })}
           </RecordList>
         )}
-      </Box>
+      </CardSection>
 
-      <Box>
-        <Typography variant="h3" component="h3" sx={{ mb: 0.5 }}>
-          Repayments
-        </Typography>
+      <CardSection title="Repayments">
         {position.repayments.length === 0 ? (
-          <Typography color="text.secondary" sx={{ py: 1 }}>
+          <Typography color="textSecondary">
             Nothing repaid yet.
           </Typography>
         ) : (
@@ -104,7 +89,7 @@ export function PositionPanel({ position, title, action, instalmentActions, ledg
             ))}
           </RecordList>
         )}
-      </Box>
+      </CardSection>
     </SectionCard>
   );
 }

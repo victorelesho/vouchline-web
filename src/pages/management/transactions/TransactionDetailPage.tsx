@@ -1,15 +1,16 @@
 import AddIcon from '@mui/icons-material/Add';
+import TaskAltIcon from '@mui/icons-material/TaskAlt';
 import ArchiveOutlinedIcon from '@mui/icons-material/ArchiveOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
 import UndoOutlinedIcon from '@mui/icons-material/UndoOutlined';
-import { Box, Button, Tab, Tabs, Tooltip, Typography } from '@mui/material';
+import { Box, Button, Tab, Tabs, Typography } from '@mui/material';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useCan, useIsOwner } from '../../../components/auth/useCan';
 import { formatCalendarDate } from '../../../components/date-time';
-import type { RowAction } from '../../../components/layout/DataView';
+import { RowMenu, type RowAction } from '../../../components/layout/DataView';
 import { BackLink } from '../../../components/layout/BackLink';
 import { ConfirmDialog } from '../../../components/layout/ConfirmDialog';
 import { PageHeader } from '../../../components/layout/PageHeader';
@@ -115,50 +116,53 @@ export function TransactionDetailPage() {
   const tx = transaction;
   const hasMoved = (position: Position) => position.repaid.amount > 0 || position.repayments.length > 0;
 
-  function positionActions(position: Position): React.ReactNode {
-    return (
-      <>
-        {canRepay ? (
-          <Button variant="contained" size="small" startIcon={<PaymentsOutlinedIcon color="inherit" />} onClick={() => setRepaying(position)} disabled={position.outstanding.amount === 0}>
-            Record repayment
-          </Button>
-        ) : null}
-        {canManage ? (
-          <>
-            <Button size="small" startIcon={<AddIcon />} onClick={() => setInstalment({ position })}>
-              Add instalment
-            </Button>
-            <Tooltip title={hasMoved(position) ? 'Capital is locked once a repayment has been entered.' : ''}>
-              <span>
-                <Button size="small" startIcon={<EditOutlinedIcon />} disabled={hasMoved(position)} onClick={() => setCapitalOf(position)}>
-                  Edit capital
-                </Button>
-              </span>
-            </Tooltip>
-            <Tooltip title={hasMoved(position) ? 'A position with repayments cannot be archived.' : ''}>
-              <span>
-                <Button
-                  size="small"
-                  color="error"
-                  startIcon={<ArchiveOutlinedIcon color="inherit" />}
-                  disabled={hasMoved(position)}
-                  onClick={() =>
-                    setArchive({
-                      title: `Archive the position of ${position.investorName}?`,
-                      text: 'It no longer counts towards the totals. Its agreement and history stay on record.',
-                      done: 'Position archived.',
-                      run: () => transactionService.archivePosition(tx._id, position._id, position.version),
-                    })
-                  }
-                >
-                  Archive position
-                </Button>
-              </span>
-            </Tooltip>
-          </>
-        ) : null}
-      </>
-    );
+  function positionActions(position: Position): RowAction[] {
+    const actions: RowAction[] = [];
+    if (canRepay) {
+      actions.push({ label: 'Record repayment', icon: <PaymentsOutlinedIcon />, onClick: () => setRepaying(position), disabledReason: position.outstanding.amount === 0 ? 'Nothing is outstanding.' : undefined });
+    }
+    if (canManage) {
+      actions.push({ label: 'Add instalment', icon: <AddIcon />, onClick: () => setInstalment({ position }) });
+      actions.push({ label: 'Edit capital', icon: <EditOutlinedIcon />, onClick: () => setCapitalOf(position), disabledReason: hasMoved(position) ? 'Capital is locked once a repayment has been entered.' : undefined });
+      actions.push({
+        label: 'Archive position',
+        icon: <ArchiveOutlinedIcon color="error" />,
+        danger: true,
+        disabledReason: hasMoved(position) ? 'A position with repayments cannot be archived.' : undefined,
+        onClick: () =>
+          setArchive({
+            title: `Archive the position of ${position.investorName}?`,
+            text: 'It no longer counts towards the totals. Its agreement and history stay on record.',
+            done: 'Position archived.',
+            run: () => transactionService.archivePosition(tx._id, position._id, position.version),
+          }),
+      });
+    }
+    return actions;
+  }
+
+  const closed = tx.status === TransactionStatus.Closed;
+  const allRepaid = tx.positions.length > 0 && tx.positions.every((position) => position.outstanding.amount === 0);
+  const transactionActions: RowAction[] = [];
+  if (canManage) {
+    transactionActions.push({ label: 'Edit', icon: <EditOutlinedIcon />, onClick: () => setEditing(true) });
+    transactionActions.push({
+      label: 'Archive',
+      icon: <ArchiveOutlinedIcon color="error" />,
+      danger: true,
+      disabledReason: tx.positions.some(hasMoved) ? 'A transaction with repayments cannot be archived.' : undefined,
+      onClick: () =>
+        setArchive({
+          title: 'Archive this transaction?',
+          text: 'It leaves every list and portal. Its history stays on record.',
+          done: 'Transaction archived.',
+          leaves: true,
+          run: () => transactionService.archive(tx._id, tx.version),
+        }),
+    });
+  }
+  if (isOwner && !closed) {
+    transactionActions.push({ label: 'Close transaction', icon: <TaskAltIcon />, onClick: () => setClosing(true), disabledReason: allRepaid ? undefined : 'Every investor position must be fully repaid before the transaction can close.' });
   }
 
   const instalmentActions = (position: Position) => (item: Instalment): RowAction[] =>
@@ -232,8 +236,6 @@ export function TransactionDetailPage() {
         ]
       : [];
 
-  const closed = tx.status === TransactionStatus.Closed;
-  const allRepaid = tx.positions.length > 0 && tx.positions.every((position) => position.outstanding.amount === 0);
 
   return (
     <>
@@ -253,50 +255,7 @@ export function TransactionDetailPage() {
           <TotalsCards totals={tx.totals} />
           <VerificationSummary expectedVolume={tx.expectedVolume} verification={tx.verification} />
           <MarketPriceCard market={tx.market} />
-          <SectionCard
-            title="The transaction"
-            action={
-              <>
-                {canManage ? (
-                  <Button size="small" startIcon={<EditOutlinedIcon />} onClick={() => setEditing(true)}>
-                    Edit
-                  </Button>
-                ) : null}
-                {canManage ? (
-                  <Tooltip title={tx.positions.some(hasMoved) ? 'A transaction with repayments cannot be archived.' : ''}>
-                    <span>
-                      <Button
-                        size="small"
-                        color="error"
-                        startIcon={<ArchiveOutlinedIcon color="inherit" />}
-                        disabled={tx.positions.some(hasMoved)}
-                        onClick={() =>
-                          setArchive({
-                            title: 'Archive this transaction?',
-                            text: 'It leaves every list and portal. Its history stays on record.',
-                            done: 'Transaction archived.',
-                            leaves: true,
-                            run: () => transactionService.archive(tx._id, tx.version),
-                          })
-                        }
-                      >
-                        Archive
-                      </Button>
-                    </span>
-                  </Tooltip>
-                ) : null}
-                {isOwner && !closed ? (
-                  <Tooltip title={allRepaid ? '' : 'Every investor position must be fully repaid before the transaction can close.'}>
-                    <span>
-                      <Button size="small" variant="outlined" disabled={!allRepaid} onClick={() => setClosing(true)}>
-                        Close transaction
-                      </Button>
-                    </span>
-                  </Tooltip>
-                ) : null}
-              </>
-            }
-          >
+          <SectionCard title="The transaction" action={transactionActions.length > 0 ? <RowMenu actions={transactionActions} /> : undefined}>
             <TransactionFacts transaction={tx} />
           </SectionCard>
         </>
@@ -313,14 +272,14 @@ export function TransactionDetailPage() {
           ) : null}
           {tx.positions.length === 0 ? (
             <SectionCard title="No investors yet">
-              <Typography color="text.secondary">Add an investor position to record the capital deployed in this transaction.</Typography>
+              <Typography color="textSecondary">Add an investor position to record the capital deployed in this transaction.</Typography>
             </SectionCard>
           ) : null}
           {tx.positions.map((position) => (
             <PositionPanel
               key={position._id}
               position={position}
-              action={positionActions(position)}
+              actions={positionActions(position)}
               instalmentActions={instalmentActions(position)}
               ledgerActions={ledgerActions(position)}
             />
@@ -368,7 +327,7 @@ export function TransactionDetailPage() {
           }
         >
           {(agreements.data ?? []).length === 0 ? (
-            <Typography color="text.secondary">No investor has access yet.</Typography>
+            <Typography color="textSecondary">No investor has access yet.</Typography>
           ) : (
             <RecordList label="Access agreements">
               {(agreements.data ?? []).map((item) => (

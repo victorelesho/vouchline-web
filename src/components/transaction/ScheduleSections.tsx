@@ -25,7 +25,7 @@ interface Props {
 
 function Empty({ text }: { text: string }) {
   return (
-    <Typography color="text.secondary" sx={{ py: 1 }}>
+    <Typography color="textSecondary">
       {text}
     </Typography>
   );

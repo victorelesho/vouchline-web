@@ -72,9 +72,9 @@ export function AcceptInvitationPage() {
           {mutation.isPending ? 'Saving…' : 'Activate account'}
         </Button>
       </Box>
-      <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
+      <Typography variant="body2" color="textSecondary" sx={{ textAlign: 'center' }}>
         Invitations last 72 hours. If yours has expired, ask Vouchline to send it again.{' '}
-        <Link component={RouterLink} to="/sign-in" underline="hover">
+        <Link component={RouterLink} to="/sign-in">
           Already set up? Sign in
         </Link>
       </Typography>

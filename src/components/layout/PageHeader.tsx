@@ -45,7 +45,7 @@ export function PageHeader({ title, description, icon, action }: PageHeaderProps
           </Typography>
         </Box>
         {description ? (
-          <Typography color="text.secondary" sx={{ mt: 0.75, maxWidth: 680 }}>
+          <Typography color="textSecondary" sx={{ mt: 0.75, maxWidth: 680 }}>
             {description}
           </Typography>
         ) : null}

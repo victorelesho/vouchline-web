@@ -1,8 +1,15 @@
 import AddIcon from '@mui/icons-material/Add';
-import { Button, Skeleton, Tooltip, Typography } from '@mui/material';
+import ArchiveOutlinedIcon from '@mui/icons-material/ArchiveOutlined';
+import EditNoteIcon from '@mui/icons-material/EditNote';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import PublishOutlinedIcon from '@mui/icons-material/PublishOutlined';
+import TaskAltIcon from '@mui/icons-material/TaskAlt';
+import UndoIcon from '@mui/icons-material/Undo';
+import { Button, Skeleton, Typography } from '@mui/material';
 import { useState } from 'react';
 import { useCan } from '../../../../components/auth/useCan';
 import { describeError } from '../../../../components/http';
+import type { RowAction } from '../../../../components/layout/DataView';
 import { SectionCard } from '../../../../components/layout/SectionCard';
 import { ConfirmDialog } from '../../../../components/layout/ConfirmDialog';
 import { useMutation, useQuery, useQueryClient } from '../../../../components/query';
@@ -67,45 +74,27 @@ export function ReportsTab({ transaction }: { transaction: TransactionDetail }) 
     },
   });
 
-  function actionsFor(report: ReportVersion) {
-    if (!open) return null;
-    const busy = step.isPending;
-    return (
-      <>
-        {report.status === ReportStatus.Draft && canRecord ? (
-          <Button size="small" onClick={() => setEditingId(report._id)}>
-            Edit
-          </Button>
-        ) : null}
-        {report.status === ReportStatus.Draft && canReview ? (
-          <Button size="small" variant="contained" disabled={busy} onClick={() => step.mutate({ run: () => reportService.verify(transaction._id, report._id, report.version), done: 'Report verified.' })}>
-            Verify
-          </Button>
-        ) : null}
-        {report.status === ReportStatus.Draft && canRecord ? (
-          <Button size="small" color="error" onClick={() => setArchiving(report)}>
-            Archive
-          </Button>
-        ) : null}
-        {report.status === ReportStatus.Verified && canReview ? (
-          <>
-            <Button size="small" onClick={() => setReasoning({ kind: 'return', report })}>
-              Return to draft
-            </Button>
-            <Button size="small" variant="contained" disabled={busy} onClick={() => step.mutate({ run: () => reportService.publish(transaction._id, report._id, report.version), done: 'Report published.' })}>
-              Publish
-            </Button>
-          </>
-        ) : null}
-        {report.status === ReportStatus.Published && report.current && canRecord ? (
-          <Tooltip describeChild title="Correct a mistake in this report with a new version. A later visit is a new report.">
-            <Button size="small" onClick={() => setReasoning({ kind: 'amend', report })}>
-              Amend
-            </Button>
-          </Tooltip>
-        ) : null}
-      </>
-    );
+  function actionsFor(report: ReportVersion): RowAction[] {
+    if (!open) return [];
+    const actions: RowAction[] = [];
+    if (report.status === ReportStatus.Draft && canRecord) actions.push({ label: 'Edit', icon: <EditOutlinedIcon />, onClick: () => setEditingId(report._id) });
+    if (report.status === ReportStatus.Verified && canReview) actions.push({ label: 'Return to draft', icon: <UndoIcon />, onClick: () => setReasoning({ kind: 'return', report }) });
+    // A mistake in a published report is corrected with a new version; a later visit is a new report.
+    if (report.status === ReportStatus.Published && report.current && canRecord) actions.push({ label: 'Amend', icon: <EditNoteIcon />, onClick: () => setReasoning({ kind: 'amend', report }) });
+    if (report.status === ReportStatus.Draft && canRecord) actions.push({ label: 'Archive', icon: <ArchiveOutlinedIcon />, onClick: () => setArchiving(report), danger: true });
+    return actions;
+  }
+
+  // Verifying and publishing are the steps a report is waiting on, so they get a labelled button of their own.
+  function nextStepFor(report: ReportVersion): RowAction | undefined {
+    if (!open || !canReview) return undefined;
+    if (report.status === ReportStatus.Draft) {
+      return { label: 'Verify', icon: <TaskAltIcon />, onClick: () => step.mutate({ run: () => reportService.verify(transaction._id, report._id, report.version), done: 'Report verified.' }) };
+    }
+    if (report.status === ReportStatus.Verified) {
+      return { label: 'Publish', icon: <PublishOutlinedIcon />, onClick: () => step.mutate({ run: () => reportService.publish(transaction._id, report._id, report.version), done: 'Report published.' }) };
+    }
+    return undefined;
   }
 
   return (
@@ -121,11 +110,11 @@ export function ReportsTab({ transaction }: { transaction: TransactionDetail }) 
       {query.isError ? <Typography color="error">{describeError(query.error)}</Typography> : null}
       {query.isSuccess && reports.length === 0 ? (
         <SectionCard title="No reports yet" description="Record a visit to start a report. Investors and investees see it only after it is verified and published.">
-          <Typography color="text.secondary">Nothing recorded for this transaction.</Typography>
+          <Typography color="textSecondary">Nothing recorded for this transaction.</Typography>
         </SectionCard>
       ) : null}
       {reports.map((report) => (
-        <ReportCard key={report._id} report={report} milestones={transaction.milestones} onOpenEvidence={setViewing} actions={actionsFor(report)} />
+        <ReportCard key={report._id} report={report} milestones={transaction.milestones} onOpenEvidence={setViewing} actions={actionsFor(report)} nextStep={nextStepFor(report)} busy={step.isPending} />
       ))}
 
       <NewReportDialog open={creating} transaction={transaction} onClose={() => setCreating(false)} onCreated={setEditingId} />

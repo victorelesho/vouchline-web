@@ -7,6 +7,7 @@ import { DateField } from '../../../components/forms';
 import { FilterSelect } from '../../../components/forms/FilterSelect';
 import { describeError } from '../../../components/http';
 import { DataView, type Column } from '../../../components/layout/DataView';
+import { SearchBox, useListControls } from '../../../components/layout/list-controls';
 import { RefreshButton } from '../../../components/layout/RefreshButton';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { useInfiniteQuery, useQuery } from '../../../components/query';
@@ -30,6 +31,7 @@ export function HistoryPage() {
   const [fromDate, setFromDate] = useState<string | undefined>();
   const [toDate, setToDate] = useState<string | undefined>();
   const [pageSize, setPageSize] = useState(25);
+  const controls = useListControls();
   const rangeInvalid = Boolean(fromDate && toDate && fromDate > toDate);
   const timeZone = session?.businessTimezone ?? 'UTC';
 
@@ -39,7 +41,7 @@ export function HistoryPage() {
   });
 
   const query = useInfiniteQuery({
-    queryKey: ['activity', personId, action, fromDate, toDate, pageSize],
+    queryKey: ['activity', personId, action, fromDate, toDate, pageSize, controls.key],
     enabled: !rangeInvalid,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
@@ -50,6 +52,7 @@ export function HistoryPage() {
         action: action === ALL ? undefined : (action as ActivityAction),
         fromDate,
         toDate,
+        ...controls.params,
       }),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
@@ -64,7 +67,7 @@ export function HistoryPage() {
       // A removed invitation has no person left to name (R52).
       cell: (e) => (e.target ? person(e.target) : e.action === ActivityAction.InvitationCancelled ? 'Removed invitation' : e.targetOrganization?.name ?? '—'),
     },
-    { key: 'org', header: 'Organization', cell: (e) => <Secondary>{e.targetOrganization?.name ?? e.organization?.name ?? '—'}</Secondary> },
+    { key: 'org', header: 'Organization', secondary: true, cell: (e) => <Secondary>{e.targetOrganization?.name ?? e.organization?.name ?? '—'}</Secondary> },
     { key: 'when', header: 'When', cell: (e) => <Secondary>{formatDateTime(e.occurredDateTime, timeZone)}</Secondary> },
   ];
 
@@ -74,6 +77,8 @@ export function HistoryPage() {
       {rangeInvalid ? <Alert severity="warning">The start date is after the end date.</Alert> : null}
       {query.isError ? <Alert severity="error">{describeError(query.error)}</Alert> : null}
       <DataView
+        detailTitle={(e) => ACTIVITY_ACTION_LABEL[e.action] ?? e.action}
+        detailDescription="What happened, who did it and when."
         label="Activity"
         columns={columns}
         getKey={(e) => e._id}
@@ -84,9 +89,10 @@ export function HistoryPage() {
         onLoadNext={() => void query.fetchNextPage()}
         pageSize={pageSize}
         onPageSizeChange={setPageSize}
-        resetKey={`${personId}-${action}-${fromDate}-${toDate}-${pageSize}`}
+        resetKey={`${personId}-${action}-${fromDate}-${toDate}-${pageSize}-${controls.key}`}
         toolbar={
           <>
+              <SearchBox label="Search history" value={controls.typed} onChange={controls.setTyped} />
               <FilterSelect
                 label="Person"
                 value={personId}
