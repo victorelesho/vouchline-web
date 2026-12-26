@@ -16,6 +16,7 @@ export function makeSession(overrides: Partial<Session> = {}): Session {
     organization: { name: 'Vouchline', domain: OrganizationDomain.Internal },
     permissions: [],
     businessTimezone: 'Africa/Lagos',
+    currencyExponents: { NGN: 2, USD: 2 },
     ...overrides,
   };
 }

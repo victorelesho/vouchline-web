@@ -68,7 +68,7 @@ export function TeamPage() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['team'] });
 
   const act = useMutation({
-    mutationFn: async (run: { work: () => Promise<unknown>; done: string }) => {
+    mutationFn: async (run: { rowKey: string; work: () => Promise<unknown>; done: string }) => {
       const result = await run.work();
       return { result, done: run.done };
     },
@@ -109,7 +109,7 @@ export function TeamPage() {
     if (m.isOwner) return [];
     if (m.status === MemberStatus.Invited) {
       return [
-        { label: 'Resend invitation', icon: <ForwardToInboxOutlinedIcon />, onClick: () => act.mutate({ work: () => teamService.resend(m._id), done: 'Invitation sent again.' }) },
+        { label: 'Resend invitation', icon: <ForwardToInboxOutlinedIcon />, onClick: () => act.mutate({ rowKey: m._id, work: () => teamService.resend(m._id), done: 'Invitation sent again.' }) },
         { label: 'Cancel invitation', icon: <CancelOutlinedIcon color="error" />, danger: true, onClick: () => setPending({ kind: 'cancel', member: m }) },
       ];
     }
@@ -119,7 +119,7 @@ export function TeamPage() {
         { label: 'Deactivate', icon: <PersonOffOutlinedIcon color="error" />, danger: true, onClick: () => setPending({ kind: 'deactivate', member: m }) },
       ];
     }
-    return [{ label: 'Reactivate', icon: <HowToRegOutlinedIcon />, onClick: () => act.mutate({ work: () => teamService.reactivate(m._id), done: 'Access restored.' }) }];
+    return [{ label: 'Reactivate', icon: <HowToRegOutlinedIcon />, onClick: () => act.mutate({ rowKey: m._id, work: () => teamService.reactivate(m._id), done: 'Access restored.' }) }];
   };
 
   return (
@@ -140,6 +140,7 @@ export function TeamPage() {
         columns={columns}
         getKey={(m) => m._id}
         actions={actions}
+        busyKey={act.isPending ? act.variables?.rowKey : undefined}
         pages={pages}
         total={query.data?.pages[0]?.total}
         hasNextPage={Boolean(query.hasNextPage)}
@@ -167,7 +168,7 @@ export function TeamPage() {
         confirmLabel="Cancel invitation"
         busy={act.isPending}
         onClose={() => setPending(null)}
-        onConfirm={() => pending && act.mutate({ work: () => teamService.cancelInvitation(pending.member._id), done: 'Invitation cancelled.' })}
+        onConfirm={() => pending && act.mutate({ rowKey: pending.member._id, work: () => teamService.cancelInvitation(pending.member._id), done: 'Invitation cancelled.' })}
       />
       <ConfirmDialog
         open={pending?.kind === 'deactivate'}
@@ -176,7 +177,7 @@ export function TeamPage() {
         confirmLabel="Deactivate"
         busy={act.isPending}
         onClose={() => setPending(null)}
-        onConfirm={() => pending && act.mutate({ work: () => teamService.deactivate(pending.member._id), done: 'Person deactivated.' })}
+        onConfirm={() => pending && act.mutate({ rowKey: pending.member._id, work: () => teamService.deactivate(pending.member._id), done: 'Person deactivated.' })}
       />
     </>
   );

@@ -1,4 +1,7 @@
 export { DateField } from './DateField';
+export { FormCheckboxField } from './FormCheckboxField';
+export { FormChecklistField } from './FormChecklistField';
+export { FormDateField } from './FormDateField';
 export { FormSelectField } from './FormSelectField';
 export { FormTextField } from './FormTextField';
 export * from './schemas';

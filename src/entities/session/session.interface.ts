@@ -12,6 +12,8 @@ export interface Session {
   permissions: string[];
   /** An IANA zone from the backend. Used only for showing times. */
   businessTimezone: string;
+  /** Digits after the decimal point for each currency, from the backend. Used only for showing and typing amounts. */
+  currencyExponents: Record<string, number>;
 }
 
 export interface Credentials {

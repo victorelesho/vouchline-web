@@ -6,6 +6,7 @@ import { PageHeader } from '../../../components/layout/PageHeader';
 import { Secondary } from '../../../components/layout/Secondary';
 import { useQuery } from '../../../components/query';
 import { ACTIVITY_ACTION_LABEL } from '../../../entities/activity/activity-action.enum';
+import { alertService } from '../../../entities/alert/alert.service';
 import { activityService } from '../../../entities/activity/activity.service';
 import { ExternalDomain } from '../../../entities/organization/organization.interface';
 import { organizationService } from '../../../entities/organization/organization.service';
@@ -54,14 +55,25 @@ export function DashboardPage() {
   const investees = useQuery({ queryKey: ['dashboard', 'investees'], enabled: isOwner, queryFn: () => count(organizationService.list({ skip: 0, limit: 1, domain: ExternalDomain.Investee })) });
   const recent = useQuery({ queryKey: ['dashboard', 'recent'], enabled: isOwner, queryFn: () => activityService.list({ limit: 6 }) });
 
+  const tasks = useQuery({ queryKey: ['management-tasks'], queryFn: alertService.tasks });
+  const attention = (
+    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: 2 }}>
+      <StatCard label="Open alerts" value={tasks.data?.counts.openAlerts} hint={tasks.data ? `${tasks.data.counts.highAlerts} high severity` : 'Across all transactions'} to="/management/work-queue" />
+      <StatCard label="Reports to verify" value={tasks.data?.counts.awaitingVerification} hint="Drafts waiting for a reviewer" to="/management/work-queue" />
+      <StatCard label="Reports to publish" value={tasks.data?.counts.awaitingPublication} hint="Verified, not yet published" to="/management/work-queue" />
+      <StatCard label="Overdue monitoring" value={tasks.data?.counts.overdueMonitoring} hint="Visits with no published report" to="/management/work-queue" />
+    </Box>
+  );
+
   return (
     <>
       <PageHeader title={`Welcome, ${session?.firstName ?? ''}`} description="Where the platform stands at a glance." />
+      {attention}
       {isOwner ? (
         <>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: 2 }}>
             <StatCard label="Team members" value={staff.data} hint="Active staff" to="/management/team" />
-            <StatCard label="Pending invitations" value={invited.data} hint="Waiting to be accepted" to="/management/team" />
+            <StatCard label="Pending team invitations" value={invited.data} hint="Waiting to be accepted" to="/management/team" />
             <StatCard label="Investors" value={investors.data} hint="Organizations" to="/management/organizations" />
             <StatCard label="Investees" value={investees.data} hint="Organizations" to="/management/organizations" />
           </Box>
@@ -95,14 +107,7 @@ export function DashboardPage() {
             )}
           </Card>
         </>
-      ) : (
-        <Card component={RouterLink} to="/management/work-queue" sx={{ p: 2.5, textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-          <Typography variant="h2" component="h2">
-            Work queue
-          </Typography>
-          <Typography color="text.secondary">Reports to verify and monitoring due will appear here once transactions are added.</Typography>
-        </Card>
-      )}
+      ) : null}
     </>
   );
 }

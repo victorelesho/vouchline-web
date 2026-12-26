@@ -65,7 +65,7 @@ export function InviteMemberDialog({ open, onClose, onInvited }: Props) {
           name="roleCode"
           label="Role"
           required
-          options={[{ value: '', label: 'Choose a role' }, ...(roles.data ?? []).map((role) => ({ value: role.code, label: role.name }))]}
+          options={[...(roles.data ?? []).map((role) => ({ value: role.code, label: role.name }))]}
         />
         <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
           <Button onClick={close}>Cancel</Button>

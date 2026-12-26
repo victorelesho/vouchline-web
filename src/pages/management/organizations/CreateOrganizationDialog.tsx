@@ -79,7 +79,6 @@ export function CreateOrganizationDialog({ open, onClose, onCreated }: Props) {
           required
           help="Investors see the transactions they hold. Investees see their own."
           options={[
-            { value: '', label: 'Choose a type' },
             { value: ExternalDomain.Investor, label: 'Investor' },
             { value: ExternalDomain.Investee, label: 'Investee' },
           ]}

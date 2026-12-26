@@ -1,7 +1,7 @@
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
-import { alpha, Box, Button, Card, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Select, Skeleton, Tooltip, Typography, useMediaQuery, useTheme } from '@mui/material';
+import { alpha, Box, Button, Card, CircularProgress, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Select, Skeleton, Tooltip, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { DataGrid, type GridColDef, type GridValidRowModel } from '@mui/x-data-grid';
 import { useState, type ReactNode } from 'react';
 import { EmptyNote } from './EmptyNote';
@@ -48,6 +48,8 @@ interface DataViewProps<Row> {
   columns: Column<Row>[];
   getKey: (row: Row) => string;
   actions?: (row: Row) => RowAction[];
+  /** The key of the row whose action is running: its menu shows a spinner and cannot be used meanwhile. */
+  busyKey?: string;
   /** The pages loaded so far, in order. The grid shows one; a phone shows them all. */
   pages: Row[][];
   /** Known for skip/limit lists; leave out for cursor lists. */
@@ -82,7 +84,7 @@ export function DataView<Row>(props: DataViewProps<Row>) {
   return phone ? <Cards {...props} /> : <Grid {...props} />;
 }
 
-function Grid<Row>({ label, columns, getKey, actions, pages, total, hasNextPage, loading, fetchingNext, onLoadNext, pageSize, onPageSizeChange, resetKey, toolbar, emptyText }: DataViewProps<Row>) {
+function Grid<Row>({ label, columns, getKey, actions, busyKey, pages, total, hasNextPage, loading, fetchingNext, onLoadNext, pageSize, onPageSizeChange, resetKey, toolbar, emptyText }: DataViewProps<Row>) {
   const [state, setState] = useState({ key: resetKey, page: 0 });
   let page = state.page;
   if (state.key !== resetKey) {
@@ -104,7 +106,7 @@ function Grid<Row>({ label, columns, getKey, actions, pages, total, hasNextPage,
       headerName: '',
       width: 64,
       align: 'right',
-      renderCell: (params) => <RowMenu actions={actions(params.row as Row)} />,
+      renderCell: (params) => <RowMenu actions={actions(params.row as Row)} busy={busyKey !== undefined && getKey(params.row as Row) === busyKey} />,
     });
   }
 
@@ -151,7 +153,7 @@ function Grid<Row>({ label, columns, getKey, actions, pages, total, hasNextPage,
           },
           noRowsOverlay: { text: emptyText },
         }}
-        sx={{ flex: 1, minHeight: 0, mx: 2, overflow: 'visible', '& .MuiDataGrid-main': { overflow: 'visible' } }}
+        sx={{ flex: 1, minHeight: 0, mx: 2 }}
       />
     </ListCard>
   );
@@ -214,9 +216,10 @@ function GridFooter({ from, to, total, hasNext, page, pageCount, pageSize, pageS
   );
 }
 
-export function RowMenu({ actions }: { actions: RowAction[] }) {
+export function RowMenu({ actions, busy = false }: { actions: RowAction[]; busy?: boolean }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   if (actions.length === 0) return null;
+  if (busy) return <CircularProgress size={20} aria-label="Working" sx={{ m: '8px' }} />;
   const [only] = actions;
   // One action needs no menu: show its icon.
   if (actions.length === 1 && only) {
@@ -251,7 +254,7 @@ export function RowMenu({ actions }: { actions: RowAction[] }) {
   );
 }
 
-function Cards<Row>({ label, columns, getKey, actions, pages, total, hasNextPage, loading, fetchingNext, onLoadNext, toolbar, emptyText }: DataViewProps<Row>) {
+function Cards<Row>({ label, columns, getKey, actions, busyKey, pages, total, hasNextPage, loading, fetchingNext, onLoadNext, toolbar, emptyText }: DataViewProps<Row>) {
   const rows = pages.flat();
   const [first, ...rest] = columns;
   return (
@@ -273,7 +276,7 @@ function Cards<Row>({ label, columns, getKey, actions, pages, total, hasNextPage
                 {actions ? (
                   <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', mx: -1, mt: 0.5 }}>
                     {actions(row).map((action) => (
-                      <Button key={action.label} size="small" color={action.danger ? 'error' : 'primary'} onClick={action.onClick}>
+                      <Button key={action.label} size="small" color={action.danger ? 'error' : 'primary'} disabled={busyKey === getKey(row)} startIcon={busyKey === getKey(row) ? <CircularProgress size={14} color="inherit" /> : undefined} onClick={action.onClick}>
                         {action.label}
                       </Button>
                     ))}

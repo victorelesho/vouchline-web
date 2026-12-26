@@ -4,6 +4,8 @@ import { ApiError } from '../http';
 
 export {
   useInfiniteQuery,
+  useIsFetching,
+  useIsMutating,
   useMutation,
   useQuery,
   useQueryClient,

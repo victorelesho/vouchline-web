@@ -1,24 +1,27 @@
-import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
-import { Card, Typography } from '@mui/material';
-import { EmptyState } from '../../components/layout/EmptyState';
+import { Alert } from '@mui/material';
+import { describeError } from '../../components/http';
 import { PageHeader } from '../../components/layout/PageHeader';
+import { useQuery } from '../../components/query';
+import { TotalsCards } from '../../components/transaction/TransactionBits';
+import { TransactionList } from '../../components/transaction/TransactionList';
+import { myTransactionsService } from '../../entities/portal/portal.service';
 
-/** Slice 1: the portal opens and is read-only. Transactions and investor access arrive in the next slices (R3). */
+/** R2: the investee's own transactions, with the totals across every investor position in them. */
 export function InvesteeHomePage() {
+  const summary = useQuery({ queryKey: ['my-transactions', 'summary'], queryFn: myTransactionsService.summary });
   return (
     <>
       <PageHeader title="Your transactions" description="A read-only view of your own transactions, how they are performing against milestones, and what is due." />
-      <EmptyState
-        icon={<InboxOutlinedIcon />}
-        title="No transactions yet"
-        text="Your transactions, published reports and evidence appear here once Vouchline adds them to your account."
+      {summary.isError ? <Alert severity="error">{describeError(summary.error)}</Alert> : null}
+      <TotalsCards totals={summary.data?.totals} openAlertCount={summary.data?.openAlertCount} />
+      <TransactionList
+        label="Your transactions"
+        basePath="/investee/transactions"
+        queryKey={['my-transactions', 'list']}
+        fetchPage={myTransactionsService.list}
+        showInvestee={false}
+        emptyText="No transactions yet. Your transactions appear here once Vouchline adds them to your account."
       />
-      <Card sx={{ p: 3, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-        <Typography variant="h2" component="h2">
-          Investors with access
-        </Typography>
-        <Typography color="text.secondary">No investors have access to your records yet.</Typography>
-      </Card>
     </>
   );
 }

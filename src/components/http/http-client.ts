@@ -4,6 +4,7 @@ import { ApiError, SessionCode } from './api-error';
 
 /** Every state-changing request must carry this header (backend CSRF protection). */
 const CLIENT_HEADER = 'X-Vouchline-Client';
+const UPLOAD_TIMEOUT_MS = 90_000;
 const REQUEST_ID_HEADER = 'x-request-id';
 
 const instance = axios.create({
@@ -53,4 +54,9 @@ export const http = {
   get: <T>(url: string, params?: object) => send<T>({ method: 'GET', url, params }),
   post: <T>(url: string, data?: unknown) => send<T>({ method: 'POST', url, data }),
   patch: <T>(url: string, data?: unknown) => send<T>({ method: 'PATCH', url, data }),
+  put: <T>(url: string, data?: unknown) => send<T>({ method: 'PUT', url, data }),
+  /** Sends a file as a multipart form. The browser sets the boundary, so no content type is given. */
+  postForm: <T>(url: string, data: FormData) => send<T>({ method: 'POST', url, data, timeout: UPLOAD_TIMEOUT_MS }),
+  /** Reads a file the backend only serves to signed-in people with access, so it cannot be a plain link. */
+  getBlob: (url: string) => send<Blob>({ method: 'GET', url, responseType: 'blob' }),
 };

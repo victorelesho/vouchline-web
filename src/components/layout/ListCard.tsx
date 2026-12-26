@@ -15,7 +15,10 @@ export function ListCard({ toolbar, children }: ListCardProps) {
   return (
     <Card
       sx={(theme) => ({
-        flex: 1,
+        // A fixed height: the page header and top bar take about 232px, the card takes the rest of the screen,
+        // so rows scroll inside it and the header band and paging footer stay in view.
+        flex: 'none',
+        height: 'calc(100dvh - 232px)',
         minHeight: 420,
         display: 'flex',
         flexDirection: 'column',

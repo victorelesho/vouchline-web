@@ -9,6 +9,10 @@ interface DateFieldProps {
   /** A calendar date as an ISO 8601 instant at 00:00:00.000Z, or `undefined` when empty. */
   value: string | undefined;
   onChange: (value: string | undefined) => void;
+  /** Inside a form the field takes the full width; in a list toolbar it keeps its short width. */
+  fullWidth?: boolean;
+  required?: boolean;
+  error?: string;
 }
 
 /**
@@ -17,17 +21,17 @@ interface DateFieldProps {
  * midnight, never from local midnight (see `calendar-day.ts`). On a phone MUI opens it as a
  * full-screen dialog.
  */
-export function DateField({ label, value, onChange }: DateFieldProps) {
+export function DateField({ label, value, onChange, fullWidth, required, error }: DateFieldProps) {
   const id = useId();
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, width: { sm: 180 }, flex: 'none' }}>
-      <FieldLabel htmlFor={id} label={label} />
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, width: fullWidth ? '100%' : { sm: 180 }, flex: 'none' }}>
+      <FieldLabel htmlFor={id} label={label} required={required} />
       <DatePicker
         value={toPickerDay(value)}
         onChange={(picked) => onChange(fromPickerDay(picked))}
         format="DD/MM/YYYY"
         slotProps={{
-          textField: { id, size: 'small', fullWidth: true },
+          textField: { id, size: 'small', fullWidth: true, error: Boolean(error), helperText: error },
           field: { clearable: true, onClear: () => onChange(undefined) },
         }}
       />

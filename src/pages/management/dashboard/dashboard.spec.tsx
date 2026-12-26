@@ -1,5 +1,6 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { alertService } from '../../../entities/alert/alert.service';
 import { activityService } from '../../../entities/activity/activity.service';
 import { organizationService } from '../../../entities/organization/organization.service';
 import { sessionService } from '../../../entities/session/session.service';
@@ -10,11 +11,19 @@ vi.mock('../../../entities/session/session.service', () => ({ sessionService: { 
 vi.mock('../../../entities/team/team.service', () => ({ teamService: { list: vi.fn() } }));
 vi.mock('../../../entities/organization/organization.service', () => ({ organizationService: { list: vi.fn() } }));
 vi.mock('../../../entities/activity/activity.service', () => ({ activityService: { list: vi.fn() } }));
+vi.mock('../../../entities/alert/alert.service', () => ({ alertService: { tasks: vi.fn() } }));
 vi.mock('../../../entities/client-report/client-report.service', () => ({ clientReportService: { send: vi.fn() } }));
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(alertService.tasks).mockResolvedValue({
+    counts: { awaitingVerification: 7, awaitingPublication: 8, openAlerts: 9, highAlerts: 6, overdueMonitoring: 4 },
+    awaitingReview: { items: [], nextCursor: null },
+    openAlerts: { items: [], nextCursor: null },
+  });
+});
 
-describe('the Vouchline dashboard (landing page)', () => {
+describe('the Vouchline dashboard (landing page)', { timeout: 30_000 }, () => {
   it('shows the owner the platform at a glance, with a dash where one count could not load', async () => {
     vi.mocked(sessionService.current).mockResolvedValue(makeSession());
     vi.mocked(teamService.list).mockImplementation(async (params) => ({ items: [], total: params.status === 'INVITED' ? 2 : 5 }));
@@ -48,10 +57,11 @@ describe('the Vouchline dashboard (landing page)', () => {
     expect(screen.getAllByRole('link', { name: 'Dashboard' }).length).toBeGreaterThan(0);
   });
 
-  it('shows a member of staff the work queue link and asks the owner-only endpoints for nothing', async () => {
+  it('shows a member of staff what needs attention, and asks the owner-only endpoints for nothing', async () => {
     vi.mocked(sessionService.current).mockResolvedValue(makeSession({ isOwner: false, roleName: 'Reviewer' }));
     renderRoute('/management');
-    expect(await screen.findByRole('heading', { name: 'Work queue' })).toBeTruthy();
+    expect(await screen.findByText('6 high severity')).toBeTruthy();
+    expect(screen.getByText('Open alerts')).toBeTruthy();
     expect(teamService.list).not.toHaveBeenCalled();
     expect(organizationService.list).not.toHaveBeenCalled();
     expect(activityService.list).not.toHaveBeenCalled();

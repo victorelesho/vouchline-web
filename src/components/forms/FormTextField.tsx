@@ -19,9 +19,15 @@ interface FormTextFieldProps<T extends FieldValues> {
   help?: string;
   placeholder?: string;
   autoComplete?: string;
-  inputMode?: 'text' | 'numeric' | 'email' | 'tel';
+  inputMode?: 'text' | 'numeric' | 'decimal' | 'email' | 'tel';
+  /** Cleans what is typed before it is stored, such as keeping only the digits an amount may hold. */
+  transform?: (typed: string) => string;
+  /** A short unit shown at the end of the input, such as a currency code. It is text, not part of the value. */
+  suffix?: string;
   readOnly?: boolean;
   autoFocus?: boolean;
+  /** A longer text, shown in a box that grows with what is typed. */
+  multiline?: boolean;
 }
 
 const KEYBOARD: Record<TextKind, 'text' | 'email' | 'tel'> = { text: 'text', email: 'email', password: 'text', tel: 'tel' };
@@ -37,8 +43,11 @@ export function FormTextField<T extends FieldValues>({
   placeholder,
   autoComplete,
   inputMode,
+  transform,
+  suffix,
   readOnly,
   autoFocus,
+  multiline,
 }: FormTextFieldProps<T>) {
   const id = useId();
   const [revealed, setRevealed] = useState(false);
@@ -56,16 +65,20 @@ export function FormTextField<T extends FieldValues>({
         type={kind === 'password' ? (revealed ? 'text' : 'password') : kind === 'email' ? 'email' : kind === 'tel' ? 'tel' : 'text'}
         name={field.name}
         value={field.value ?? ''}
-        onChange={field.onChange}
+        onChange={transform ? (event) => field.onChange(transform(event.target.value)) : field.onChange}
         onBlur={field.onBlur}
         inputRef={field.ref}
         error={Boolean(error)}
         placeholder={placeholder}
         readOnly={readOnly}
         autoFocus={autoFocus}
+        multiline={multiline}
+        minRows={multiline ? 3 : undefined}
         startAdornment={startIcon ? <InputAdornment position="start">{startIcon}</InputAdornment> : undefined}
         endAdornment={
-          kind === 'password' ? (
+          suffix ? (
+            <InputAdornment position="end">{suffix}</InputAdornment>
+          ) : kind === 'password' ? (
             <InputAdornment position="end">
               <IconButton
                 edge="end"

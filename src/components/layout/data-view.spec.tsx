@@ -110,3 +110,15 @@ describe('row actions on a large screen', () => {
     expect(onClick).toHaveBeenCalled();
   });
 });
+
+describe('a row action that is running', () => {
+  it('replaces the row menu with a spinner so nobody clicks twice', () => {
+    render(
+      <AppThemeProvider>
+        <RowMenu busy actions={[{ label: 'Resend', icon: <span />, onClick: vi.fn() }, { label: 'Cancel', icon: <span />, onClick: vi.fn() }]} />
+      </AppThemeProvider>,
+    );
+    expect(screen.getByRole('progressbar', { name: 'Working' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Actions' })).toBeNull();
+  });
+});

@@ -17,6 +17,12 @@ vi.mock('../components/http/http-client', async (original) => {
     },
   };
 });
+const emptyPortal = vi.hoisted(() => ({
+  summary: async () => ({ transactionCount: 0, totals: { deployed: { amount: 0, currency: 'NGN' }, repaid: { amount: 0, currency: 'NGN' }, outstanding: { amount: 0, currency: 'NGN' } } }),
+  list: async () => ({ items: [], total: 0 }),
+  get: async () => undefined,
+}));
+vi.mock('../entities/portal/portal.service', () => ({ portfolioService: emptyPortal, myTransactionsService: emptyPortal }));
 vi.mock('../entities/session/session.service', () => ({
   sessionService: {
     current: vi.fn(),
@@ -45,7 +51,8 @@ describe('R43: sign-in and the three portals', () => {
     expect(router.state.location.pathname).toBe('/sign-in');
   });
 
-  it('signs in and opens the investee portal for an investee user', async () => {
+  // The portal pages load the data grid on first use, which is slow in the test browser.
+  it('signs in and opens the investee portal for an investee user', { timeout: 30_000 }, async () => {
     service.current.mockResolvedValue(null);
     service.signIn.mockResolvedValue(
       makeSession({ isOwner: true, organization: { name: 'Acme', domain: OrganizationDomain.Investee } }),

@@ -1,4 +1,4 @@
-import HelpOutlinedIcon from '@mui/icons-material/HelpOutlined';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutlineOutlined';
 import { Box, ClickAwayListener, IconButton, Tooltip } from '@mui/material';
 import { useState } from 'react';
 
@@ -11,7 +11,7 @@ interface FieldLabelProps {
 }
 
 /**
- * The label sits above the input in normal weight and the primary color. A red
+ * Help shows as plain text, with no box around it. The label sits above the input in normal weight and the primary color. A red
  * asterisk marks a required field. Help opens on click or tap, not on hover,
  * so touch and mouse behave the same; a click elsewhere or Escape closes it.
  */
@@ -36,7 +36,9 @@ export function FieldLabel({ htmlFor, label, required, help }: FieldLabelProps) 
             disableHoverListener
             disableFocusListener
             disableTouchListener
-            placement="top"
+            placement="top-start"
+            arrow={false}
+            slotProps={{ tooltip: { sx: { bgcolor: 'transparent', color: 'text.primary', p: 0, mb: '6px !important', maxWidth: 270, textAlign: 'left', fontSize: '0.8125rem', fontWeight: 400, lineHeight: 1.5 } } }}
           >
             <IconButton
               size="small"
@@ -45,7 +47,7 @@ export function FieldLabel({ htmlFor, label, required, help }: FieldLabelProps) 
               onClick={() => setOpen((value) => !value)}
               sx={{ p: 0.25 }}
             >
-              <HelpOutlinedIcon fontSize="small" />
+              <HelpOutlineIcon fontSize="small" />
             </IconButton>
           </Tooltip>
         </ClickAwayListener>

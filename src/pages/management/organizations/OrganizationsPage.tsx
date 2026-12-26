@@ -63,7 +63,7 @@ export function OrganizationsPage() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['organizations'] });
 
   const act = useMutation({
-    mutationFn: async (run: { work: () => Promise<unknown>; done: string }) => ({ result: await run.work(), done: run.done }),
+    mutationFn: async (run: { rowKey: string; work: () => Promise<unknown>; done: string }) => ({ result: await run.work(), done: run.done }),
     onSuccess: ({ result, done }) => {
       if ((result as { invitationEmailSent?: boolean } | undefined)?.invitationEmailSent === false) {
         notify.error('The email could not be sent. Try Resend in a moment.');
@@ -99,12 +99,12 @@ export function OrganizationsPage() {
     if (!o.owner) return [{ label: 'Invite owner', icon: <PersonAddAltOutlinedIcon />, onClick: () => setInviteFor(o) }];
     if (o.owner.status === MemberStatus.Invited) {
       return [
-        { label: 'Resend invitation', icon: <ForwardToInboxOutlinedIcon />, onClick: () => act.mutate({ work: () => organizationService.resendOwnerInvitation(o._id), done: 'Invitation sent again.' }) },
+        { label: 'Resend invitation', icon: <ForwardToInboxOutlinedIcon />, onClick: () => act.mutate({ rowKey: o._id, work: () => organizationService.resendOwnerInvitation(o._id), done: 'Invitation sent again.' }) },
         { label: 'Cancel invitation', icon: <CancelOutlinedIcon color="error" />, danger: true, onClick: () => setPending({ kind: 'cancel', organization: o }) },
       ];
     }
     if (o.owner.status === MemberStatus.Active) return [{ label: 'Deactivate owner', icon: <PersonOffOutlinedIcon color="error" />, danger: true, onClick: () => setPending({ kind: 'deactivate', organization: o }) }];
-    return [{ label: 'Reactivate owner', icon: <HowToRegOutlinedIcon />, onClick: () => act.mutate({ work: () => organizationService.reactivateOwner(o._id), done: 'Owner reactivated.' }) }];
+    return [{ label: 'Reactivate owner', icon: <HowToRegOutlinedIcon />, onClick: () => act.mutate({ rowKey: o._id, work: () => organizationService.reactivateOwner(o._id), done: 'Owner reactivated.' }) }];
   };
 
   return (
@@ -125,6 +125,7 @@ export function OrganizationsPage() {
         columns={columns}
         getKey={(o) => o._id}
         actions={actions}
+        busyKey={act.isPending ? act.variables?.rowKey : undefined}
         pages={pages}
         total={query.data?.pages[0]?.total}
         hasNextPage={Boolean(query.hasNextPage)}
@@ -152,7 +153,7 @@ export function OrganizationsPage() {
         confirmLabel="Cancel invitation"
         busy={act.isPending}
         onClose={() => setPending(null)}
-        onConfirm={() => pending && act.mutate({ work: () => organizationService.cancelOwnerInvitation(pending.organization._id), done: 'Invitation cancelled.' })}
+        onConfirm={() => pending && act.mutate({ rowKey: pending.organization._id, work: () => organizationService.cancelOwnerInvitation(pending.organization._id), done: 'Invitation cancelled.' })}
       />
       <ConfirmDialog
         open={pending?.kind === 'deactivate'}
@@ -161,7 +162,7 @@ export function OrganizationsPage() {
         confirmLabel="Deactivate"
         busy={act.isPending}
         onClose={() => setPending(null)}
-        onConfirm={() => pending && act.mutate({ work: () => organizationService.deactivateOwner(pending.organization._id), done: 'Owner deactivated.' })}
+        onConfirm={() => pending && act.mutate({ rowKey: pending.organization._id, work: () => organizationService.deactivateOwner(pending.organization._id), done: 'Owner deactivated.' })}
       />
     </>
   );

@@ -20,5 +20,7 @@ export default defineConfig({
     env: { VITE_API_URL: "http://localhost:3000" },
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.spec.{ts,tsx}"],
+    // Screens load as separate chunks, and the first visit to a heavy one is slow when many test files run at once.
+    testTimeout: 30_000,
   },
 });

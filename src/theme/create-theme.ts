@@ -52,7 +52,17 @@ export function createAppTheme(mode: PaletteMode, brand: BrandColors = BRAND_COL
   const { palette } = base;
   return createTheme(base, {
     components: {
-      MuiCssBaseline: { styleOverrides: { body: { WebkitTextSizeAdjust: '100%' } } },
+      MuiCssBaseline: {
+        // Slim, quiet scrollbars everywhere: a thin thumb that shows only a soft shade of the text color.
+        styleOverrides: {
+          body: { WebkitTextSizeAdjust: '100%' },
+          '*': { scrollbarWidth: 'thin', scrollbarColor: `${alpha(base.palette.text.primary, 0.25)} transparent` },
+          '*::-webkit-scrollbar': { width: 6, height: 6 },
+          '*::-webkit-scrollbar-track': { background: 'transparent' },
+          '*::-webkit-scrollbar-thumb': { borderRadius: 3, backgroundColor: alpha(base.palette.text.primary, 0.25) },
+          '*::-webkit-scrollbar-thumb:hover': { backgroundColor: alpha(base.palette.text.primary, 0.4) },
+        },
+      },
       MuiButton: {
         defaultProps: { disableElevation: true },
         styleOverrides: {
@@ -93,8 +103,15 @@ export function createAppTheme(mode: PaletteMode, brand: BrandColors = BRAND_COL
           option: { borderRadius: 6, minHeight: 40, fontSize: '0.875rem', marginTop: 2, marginBottom: 2, '&:first-of-type': { marginTop: 0 }, '&:last-of-type': { marginBottom: 0 } },
         },
       },
-      // The alert's own icon follows its severity color, not the app's default icon color.
-      MuiAlert: { styleOverrides: { icon: { '& .MuiSvgIcon-root': { color: 'inherit' } } } },
+      // Alerts keep their soft severity color. The icon sits level with the first line of text.
+      MuiAlert: {
+        styleOverrides: {
+          root: { alignItems: 'flex-start', padding: '10px 14px', fontSize: '0.875rem', lineHeight: 1.5 },
+          icon: { padding: 0, marginRight: 10, marginTop: 1, opacity: 1, color: 'inherit', '& .MuiSvgIcon-root': { color: 'inherit', fontSize: 20 } },
+          message: { padding: 0, display: 'flex', alignItems: 'center', minHeight: 22 },
+          action: { padding: 0, marginRight: -4 },
+        },
+      },
       MuiDialog: { styleOverrides: { paper: { borderRadius: 12, boxShadow: floatShadow } } },
       MuiTableCell: { styleOverrides: { head: { fontSize: '0.8125rem', fontWeight: 600, color: palette.text.secondary, whiteSpace: 'nowrap' } } },
       MuiChip: { styleOverrides: { root: { fontWeight: 600 } } },

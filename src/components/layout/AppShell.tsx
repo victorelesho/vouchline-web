@@ -27,6 +27,8 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useThemeMode } from '../../theme';
 import { SIGN_IN_PATH } from '../auth/portal-paths';
 import { useSession } from '../auth/SessionProvider';
+import { ChangePasswordDialog } from '../../pages/account/ChangePasswordDialog';
+import { ActivityBar } from './ActivityBar';
 import { Logo } from '../logo/Logo';
 
 export interface NavItem {
@@ -38,7 +40,6 @@ export interface NavItem {
 interface AppShellProps {
   nav: NavItem[];
   portalName: string;
-  accountPath: string;
 }
 
 const SIDE_WIDTH = 232;
@@ -47,14 +48,15 @@ const SIDE_WIDTH = 232;
  * The frame every signed-in page sits in. Large screens get a brand-colored side
  * menu; phones get a bottom navigation, so the phone web feels like the app (web.md 7.1e).
  */
-export function AppShell({ nav, portalName, accountPath }: AppShellProps) {
+export function AppShell({ nav, portalName }: AppShellProps) {
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down('sm'));
   return (
     <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, minHeight: '100vh', height: { sm: '100vh' }, overflow: { sm: 'hidden' } }}>
+      <ActivityBar />
       {phone ? null : <SideMenu nav={nav} />}
       <Box sx={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-        <TopBar portalName={portalName} accountPath={accountPath} phone={phone} />
+        <TopBar portalName={portalName} phone={phone} />
         <Box component="main" sx={{ flex: 1, minHeight: 0, overflow: { sm: 'auto' }, p: { xs: 2, sm: 4 }, pb: { xs: 10, sm: 4 }, width: '100%', maxWidth: 1360, display: 'flex', flexDirection: 'column', gap: 3 }}>
           <Outlet />
         </Box>
@@ -183,17 +185,18 @@ function BottomNav({ nav }: { nav: NavItem[] }) {
   );
 }
 
-function TopBar({ portalName, accountPath, phone }: { portalName: string; accountPath: string; phone: boolean }) {
+function TopBar({ portalName, phone }: { portalName: string; phone: boolean }) {
   const { session, signOut } = useSession();
   const { mode, toggleMode } = useThemeMode();
   const navigate = useNavigate();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [changing, setChanging] = useState(false);
   if (!session) return null;
   const initials = `${session.firstName[0] ?? ''}${session.lastName[0] ?? ''}`.toUpperCase();
   const close = () => setAnchor(null);
   const goAccount = () => {
     close();
-    void navigate(accountPath);
+    setChanging(true);
   };
   const leave = async () => {
     close();
@@ -274,6 +277,7 @@ function TopBar({ portalName, accountPath, phone }: { portalName: string; accoun
           </MenuItem>
         </Menu>
       )}
+      <ChangePasswordDialog open={changing} onClose={() => setChanging(false)} />
     </Box>
   );
 }

@@ -16,10 +16,10 @@ const lazyPage = <K extends string>(load: () => Promise<Record<K, React.Componen
 const SHELL_ICON = { investor: <InboxOutlinedIcon color="inherit" />, queue: <ChecklistOutlinedIcon color="inherit" /> };
 
 function InvestorShell() {
-  return <AppShell nav={[{ to: '/investor', label: 'Portfolio', icon: SHELL_ICON.investor }]} portalName="Investor" accountPath="/investor/account" />;
+  return <AppShell nav={[{ to: '/investor', label: 'Portfolio', icon: SHELL_ICON.investor }]} portalName="Investor" />;
 }
 function InvesteeShell() {
-  return <AppShell nav={[{ to: '/investee', label: 'Transactions', icon: SHELL_ICON.investor }]} portalName="Investee" accountPath="/investee/account" />;
+  return <AppShell nav={[{ to: '/investee', label: 'Transactions', icon: SHELL_ICON.investor }]} portalName="Investee" />;
 }
 
 function Home() {
@@ -28,7 +28,6 @@ function Home() {
   return <Navigate to={session ? PORTAL_PATH[session.organization.domain] : '/sign-in'} replace />;
 }
 
-const account = { path: 'account', lazy: lazyPage(() => import('./pages/account/ChangePasswordPage'), 'ChangePasswordPage') };
 
 export const routes: RouteObject[] = [
   {
@@ -56,8 +55,10 @@ export const routes: RouteObject[] = [
                 lazy: lazyPage(() => import('./pages/management/ManagementLayout'), 'ManagementLayout'),
                 children: [
                   { index: true, lazy: lazyPage(() => import('./pages/management/dashboard/DashboardPage'), 'DashboardPage') },
+                  { path: 'transactions', lazy: lazyPage(() => import('./pages/management/transactions/TransactionsPage'), 'TransactionsPage') },
+                  { path: 'transactions/:id', lazy: lazyPage(() => import('./pages/management/transactions/TransactionDetailPage'), 'TransactionDetailPage') },
+                  { path: 'prices', lazy: lazyPage(() => import('./pages/management/prices/PricesPage'), 'PricesPage') },
                   { path: 'work-queue', lazy: lazyPage(() => import('./pages/management/work-queue/WorkQueuePage'), 'WorkQueuePage') },
-                  account,
                   {
                     element: <RequireVouchlineOwner />,
                     children: [
@@ -76,7 +77,10 @@ export const routes: RouteObject[] = [
             children: [
               {
                 element: <InvestorShell />,
-                children: [{ index: true, lazy: lazyPage(() => import('./pages/investor/InvestorHomePage'), 'InvestorHomePage') }, account],
+                children: [
+                  { index: true, lazy: lazyPage(() => import('./pages/investor/InvestorHomePage'), 'InvestorHomePage') },
+                  { path: 'transactions/:id', lazy: lazyPage(() => import('./pages/investor/InvestorTransactionPage'), 'InvestorTransactionPage') },
+                ],
               },
             ],
           },
@@ -86,7 +90,10 @@ export const routes: RouteObject[] = [
             children: [
               {
                 element: <InvesteeShell />,
-                children: [{ index: true, lazy: lazyPage(() => import('./pages/investee/InvesteeHomePage'), 'InvesteeHomePage') }, account],
+                children: [
+                  { index: true, lazy: lazyPage(() => import('./pages/investee/InvesteeHomePage'), 'InvesteeHomePage') },
+                  { path: 'transactions/:id', lazy: lazyPage(() => import('./pages/investee/InvesteeTransactionPage'), 'InvesteeTransactionPage') },
+                ],
               },
             ],
           },

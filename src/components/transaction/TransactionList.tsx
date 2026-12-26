@@ -1,0 +1,95 @@
+import { Link } from '@mui/material';
+import type { ReactNode } from 'react';
+import { useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
+import type { SkipLimitPage } from '../../entities/team/member.interface';
+import type { TransactionSummary } from '../../entities/transaction/transaction.interface';
+import { formatCalendarDate } from '../date-time';
+import { describeError } from '../http';
+import { DataView, type Column } from '../layout/DataView';
+import { RefreshButton } from '../layout/RefreshButton';
+import { Secondary } from '../layout/Secondary';
+import { useMoney } from '../money';
+import { useInfiniteQuery } from '../query';
+import { TransactionStatusChip } from './TransactionBits';
+import { Alert } from '@mui/material';
+
+interface Props<T extends TransactionSummary> {
+  label: string;
+  /** Where each row leads: the transaction's id is added to this path. */
+  basePath: string;
+  /** Identifies the list and its filters, so a change of filter loads fresh pages. */
+  queryKey: readonly unknown[];
+  fetchPage: (params: { skip: number; limit: number }) => Promise<SkipLimitPage<T>>;
+  /** An investee already knows who the investee is. */
+  showInvestee?: boolean;
+  /** Filters, shown with the refresh button at the top of the list. */
+  filters?: ReactNode;
+  emptyText: string;
+}
+
+/** The one transaction list: staff, investors and investees all read the same columns (README sec. 4). */
+export function TransactionList<T extends TransactionSummary>({ label, basePath, queryKey, fetchPage, showInvestee = true, filters, emptyText }: Props<T>) {
+  const { format } = useMoney();
+  const [pageSize, setPageSize] = useState(25);
+  const query = useInfiniteQuery({
+    queryKey: [...queryKey, pageSize],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => fetchPage({ skip: pageParam, limit: pageSize }),
+    getNextPageParam: (last, pages) => {
+      const loaded = pages.reduce((sum, page) => sum + page.items.length, 0);
+      return loaded < last.total ? loaded : undefined;
+    },
+  });
+  const pages = query.data?.pages.map((page) => page.items) ?? [];
+
+  const columns: Column<T>[] = [
+    {
+      key: 'transaction',
+      header: 'Transaction',
+      flex: 1.6,
+      minWidth: 220,
+      cell: (row) => (
+        <>
+          <Link component={RouterLink} to={`${basePath}/${row._id}`} underline="hover" sx={{ fontWeight: 600 }}>
+            {row.commodityName}
+          </Link>{' '}
+          <Secondary>· {row.activity}</Secondary>
+        </>
+      ),
+    },
+    ...(showInvestee ? [{ key: 'investee', header: 'Investee', cell: (row: T) => row.investeeName } satisfies Column<T>] : []),
+    { key: 'start', header: 'Start', minWidth: 120, cell: (row) => formatCalendarDate(row.startDate) },
+    { key: 'status', header: 'Status', minWidth: 110, cell: (row) => <TransactionStatusChip status={row.status} /> },
+    { key: 'deployed', header: 'Deployed', minWidth: 150, cell: (row) => format(row.totals.deployed) },
+    { key: 'repaid', header: 'Repaid', minWidth: 150, cell: (row) => format(row.totals.repaid) },
+    { key: 'outstanding', header: 'Outstanding', minWidth: 150, cell: (row) => format(row.totals.outstanding) },
+  ];
+
+  return (
+    <>
+      {query.isError ? <Alert severity="error">{describeError(query.error)}</Alert> : null}
+      <DataView
+        label={label}
+        columns={columns}
+        getKey={(row) => row._id}
+        pages={pages}
+        total={query.data?.pages[0]?.total}
+        hasNextPage={Boolean(query.hasNextPage)}
+        loading={query.isPending}
+        fetchingNext={query.isFetchingNextPage}
+        onLoadNext={() => void query.fetchNextPage()}
+        pageSize={pageSize}
+        onPageSizeChange={setPageSize}
+        resetKey={`${queryKey.join('-')}-${pageSize}`}
+        toolbar={
+          <>
+            {filters}
+            <RefreshButton onClick={() => void query.refetch()} busy={query.isFetching} />
+          </>
+        }
+        emptyText={emptyText}
+      />
+    </>
+  );
+}
