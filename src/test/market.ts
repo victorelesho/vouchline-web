@@ -16,6 +16,7 @@ export const unavailablePrice = (commodity: Commodity = Commodity.Sesame, commod
   estimate: null,
   settable: true,
   history: [],
+  crossCheck: null,
 });
 
 export const noMarket: MarketView = {

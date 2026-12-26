@@ -52,6 +52,13 @@ export function PricesPage() {
         </Card>
       ))}
       {data ? (
+        <SectionCard title="Lithium ore" description="Why it stays a simulated price.">
+          <Typography color="textSecondary">
+            Refined lithium prices, such as the IMF's battery-grade series, are not prices for lithium ore. Lithium ore stays a clearly labelled simulated price until an ore benchmark is available.
+          </Typography>
+        </SectionCard>
+      ) : null}
+      {data ? (
         <SectionCard title="Exchange rate" description="Used to estimate naira values of prices quoted in US dollars. Rates by ExchangeRate-API (exchangerate-api.com).">
           {data.rate ? (
             <Typography color="textSecondary">

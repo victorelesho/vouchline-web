@@ -18,6 +18,19 @@ export enum PriceKind {
 /** The kinds a person may set by hand. */
 export type SettablePriceKind = PriceKind.Manual | PriceKind.Simulated;
 
+/** What a second source reports, shown beside the price in use. For comparison only. */
+export interface CrossCheck {
+  sourceName: string;
+  basis: string;
+  price: Money;
+  /** A calendar date: the first day of the month this source's price is for. */
+  observedDate: string;
+  updatedDateTime: string;
+  status: PriceStatus;
+  /** This source against the price in use: the size, which way, and the size as basis points of the price in use. Null when they cannot be compared. */
+  difference: { amount: Money; direction: 'UP' | 'DOWN' | 'NONE'; basisPoints: number } | null;
+}
+
 /** The exchange rate behind a converted price. */
 export interface Rate {
   from: string;
@@ -59,6 +72,8 @@ export interface MarketPrice {
   settable: boolean;
   /** Recent history, oldest first. Empty until there is any. */
   history: PricePoint[];
+  /** A second source's price for comparison, when there is one. */
+  crossCheck: CrossCheck | null;
 }
 
 export interface Prices {

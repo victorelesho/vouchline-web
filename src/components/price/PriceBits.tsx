@@ -1,11 +1,13 @@
 import { alpha, Box, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
-import { PriceKind, PriceStatus, type MarketPrice, type Rate } from '../../entities/price/price.interface';
+import { PriceKind, PriceStatus, type CrossCheck, type MarketPrice, type Rate } from '../../entities/price/price.interface';
 import { formatCalendarDate, formatDateTime } from '../date-time';
 import { LabelledValue } from '../layout/LabelledValue';
 import { StatusChip, type StatusTone } from '../layout/StatusChip';
 import { useSession } from '../auth/SessionProvider';
 import { useMoney } from '../money';
+import { formatBasisPoints } from '../money/amounts';
+import { CardSection } from '../layout/CardSection';
 import { PriceHistoryChart } from './PriceHistoryChart';
 
 const KIND_TONE: Record<PriceKind, StatusTone> = {
@@ -102,8 +104,29 @@ export function PriceBody({ price }: { price: MarketPrice }) {
             </LabelledValue>
           ) : null}
         </Box>
+        {price.crossCheck ? <CrossCheckNote crossCheck={price.crossCheck} /> : null}
       </Box>
       <PriceHistoryChart price={price} />
     </Box>
+  );
+}
+
+/** A second source beside the price in use, worded plainly: its figure, its month, and how far it is from the price above. */
+function CrossCheckNote({ crossCheck }: { crossCheck: CrossCheck }) {
+  const { format } = useMoney();
+  const { difference } = crossCheck;
+  const gap = !difference
+    ? null
+    : difference.direction === 'NONE'
+      ? 'the same as the price above'
+      : `${format(difference.amount)} (${formatBasisPoints(difference.basisPoints)}) ${difference.direction === 'DOWN' ? 'lower' : 'higher'} than the price above`;
+  return (
+    <CardSection title="Second source">
+      <Typography>
+        {crossCheck.sourceName}: <strong>{format(crossCheck.price)}</strong> per tonne for {formatCalendarDate(crossCheck.observedDate)}
+        {gap ? `, ${gap}` : ''}.{crossCheck.status === PriceStatus.Outdated ? ' This figure is outdated.' : ''}
+      </Typography>
+      <Typography color="textSecondary">For comparison only. Margins and alerts use the price above.</Typography>
+    </CardSection>
   );
 }

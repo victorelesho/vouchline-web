@@ -33,6 +33,15 @@ const soybeans = (status: PriceStatus): MarketPrice => ({
     { observedDate: '2026-10-01T00:00:00.000Z', price: usd(51_000), kind: PriceKind.LiveSource, label: 'LIVE SOURCE' },
     { observedDate: '2026-11-01T00:00:00.000Z', price: usd(52_346), kind: PriceKind.LiveSource, label: 'LIVE SOURCE' },
   ],
+  crossCheck: {
+    sourceName: 'IMF Primary Commodity Price System',
+    basis: 'Monthly price, US dollars per metric tonne',
+    price: usd(44_517),
+    observedDate: '2026-11-01T00:00:00.000Z',
+    updatedDateTime: '2026-12-26T05:30:00.000Z',
+    status: PriceStatus.Current,
+    difference: { amount: usd(7_829), direction: 'DOWN', basisPoints: 1_496 },
+  },
 });
 const sesame: MarketPrice = {
   commodity: Commodity.Sesame,
@@ -48,6 +57,7 @@ const sesame: MarketPrice = {
   estimate: null,
   settable: true,
   history: [{ observedDate: '2026-12-26T00:00:00.000Z', price: ngn(120_000_000), kind: PriceKind.Manual, label: 'MANUAL' }],
+  crossCheck: null,
 };
 const lithium = { ...unavailablePrice(Commodity.LithiumOre, 'Lithium ore') };
 
@@ -78,6 +88,15 @@ describe('the Prices page (README R28 to R31)', { timeout: 30_000 }, () => {
     expect(await screen.findByText(/3 prices, from 1 Sept 2026 to 1 Nov 2026\. Per tonne, as quoted in US dollars \(not converted to naira\)\./)).toBeTruthy();
     expect(screen.getByText(/One price so far, for 26 Dec 2026\. Per tonne, as quoted in naira\./)).toBeTruthy();
     expect(screen.getByText('No price history yet.')).toBeTruthy();
+  });
+
+  it('shows a second source beside the price in use, with how far apart they are, for comparison only', async () => {
+    vi.mocked(sessionService.current).mockResolvedValue(makeSession({ isOwner: false }));
+    renderRoute('/management/prices');
+    expect(await screen.findByText('Second source')).toBeTruthy();
+    expect(screen.getByText(/IMF Primary Commodity Price System/)).toBeTruthy();
+    expect(screen.getByText(/US\$78\.29 \(14\.96%\) lower than the price above|78\.29 \(14\.96%\) lower than the price above/)).toBeTruthy();
+    expect(screen.getByText('For comparison only. Margins and alerts use the price above.')).toBeTruthy();
   });
 
   it('R30: the last good price stays, marked Outdated', async () => {
