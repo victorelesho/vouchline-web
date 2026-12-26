@@ -1,4 +1,4 @@
-import { Link } from '@mui/material';
+import { Box, Link, useMediaQuery, useTheme } from '@mui/material';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
@@ -44,6 +44,9 @@ export function TransactionList<T extends TransactionSummary>({ label, basePath,
     },
   });
   const pages = query.data?.pages.map((page) => page.items) ?? [];
+  const theme = useTheme();
+  const phone = useMediaQuery(theme.breakpoints.down('sm'));
+  const refreshButton = <RefreshButton onClick={() => void query.refetch()} busy={query.isFetching} />;
 
   const columns: Column<T>[] = [
     {
@@ -90,11 +93,22 @@ export function TransactionList<T extends TransactionSummary>({ label, basePath,
         sort={controls.sort}
         onSortChange={controls.setSort}
         toolbar={
-          <>
-            <SearchBox label="Search transactions" value={controls.typed} onChange={controls.setTyped} />
-            {filters}
-            <RefreshButton onClick={() => void query.refetch()} busy={query.isFetching} />
-          </>
+          phone ? (
+            // A phone: the search box and refresh button share one line, and the filters share the next.
+            <>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <SearchBox label="Search transactions" value={controls.typed} onChange={controls.setTyped} />
+                {refreshButton}
+              </Box>
+              {filters ? <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>{filters}</Box> : null}
+            </>
+          ) : (
+            <>
+              <SearchBox label="Search transactions" value={controls.typed} onChange={controls.setTyped} />
+              {filters}
+              {refreshButton}
+            </>
+          )
         }
         emptyText={emptyText}
       />

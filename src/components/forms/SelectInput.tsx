@@ -38,7 +38,7 @@ export function SelectInput({ id, value, options, onChange, onBlur, inputRef, er
         inputRef={inputRef}
         onChange={(event) => onChange(String(event.target.value))}
       >
-        {value === '' ? (
+        {value === '' && !options.some((option) => option.value === '') ? (
           <option value="" disabled>
             {placeholder}
           </option>

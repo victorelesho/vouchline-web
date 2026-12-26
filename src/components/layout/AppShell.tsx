@@ -1,6 +1,4 @@
-import DarkModeIcon from '@mui/icons-material/DarkMode';
 import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined';
-import LightModeIcon from '@mui/icons-material/LightMode';
 import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import NotificationsIcon from '@mui/icons-material/Notifications';
@@ -25,14 +23,14 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { OrganizationDomain } from '../../entities/session/organization-domain.enum';
-import { useThemeMode } from '../../theme';
 import { SIGN_IN_PATH } from '../auth/portal-paths';
 import { useSession } from '../auth/SessionProvider';
 import { ChangePasswordDialog } from '../../pages/account/ChangePasswordDialog';
 import { ActivityBar } from './ActivityBar';
+import { ThemeSwitch } from './ThemeSwitch';
 import { Logo } from '../logo/Logo';
 
 export interface NavItem {
@@ -65,13 +63,20 @@ const topIconSx = (theme: { palette: { mode: string; text: { primary: string }; 
 export function AppShell({ nav, bell }: AppShellProps) {
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down('sm'));
+  const { pathname } = useLocation();
+  const mainRef = useRef<HTMLElement>(null);
+  // A page opened from the menu starts at its top. On a large screen the content area scrolls inside the shell; on a phone the page itself does.
+  useLayoutEffect(() => {
+    if (mainRef.current) mainRef.current.scrollTop = 0;
+    document.documentElement.scrollTop = 0;
+  }, [pathname]);
   return (
     <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, minHeight: '100vh', height: { sm: '100vh' }, overflow: { sm: 'hidden' } }}>
       <ActivityBar />
       {phone ? null : <SideMenu nav={nav} />}
       <Box sx={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         <TopBar phone={phone} bell={bell} />
-        <Box component="main" sx={{ flex: 1, minHeight: 0, overflow: { sm: 'auto' }, p: { xs: 2, sm: 4 }, pb: { xs: 12, sm: 4 }, width: '100%', maxWidth: 1360, display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box component="main" ref={mainRef} sx={{ flex: 1, minHeight: 0, overflow: { sm: 'auto' }, p: { xs: 2, sm: 4 }, pb: { xs: 12, sm: 4 }, width: '100%', maxWidth: 1360, display: 'flex', flexDirection: 'column', gap: 3 }}>
           <Outlet />
         </Box>
       </Box>
@@ -243,7 +248,6 @@ function describeStanding(session: { isOwner: boolean; organization: { domain: O
 
 function TopBar({ phone, bell }: { phone: boolean; bell?: BellLink }) {
   const { session, signOut } = useSession();
-  const { mode, toggleMode } = useThemeMode();
   const navigate = useNavigate();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [changing, setChanging] = useState(false);
@@ -312,9 +316,7 @@ function TopBar({ phone, bell }: { phone: boolean; bell?: BellLink }) {
           </IconButton>
         </Tooltip>
       ) : null}
-      <IconButton sx={topIconSx} aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} onClick={toggleMode}>
-        {mode === 'dark' ? <LightModeIcon color="inherit" /> : <DarkModeIcon color="inherit" />}
-      </IconButton>
+      <ThemeSwitch sx={topIconSx} />
       <ButtonBase aria-label="Account menu" aria-haspopup="menu" onClick={(event) => setAnchor(event.currentTarget)} sx={{ borderRadius: '50%' }}>
         <Avatar sx={(theme) => ({ width: 36, height: 36, fontSize: '0.8125rem', fontWeight: 600, color: 'primary.main', bgcolor: theme.palette.action.selected })}>{initials}</Avatar>
       </ButtonBase>

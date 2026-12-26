@@ -1,9 +1,7 @@
-import DarkModeIcon from '@mui/icons-material/DarkMode';
-import LightModeIcon from '@mui/icons-material/LightMode';
-import { Box, IconButton, Typography, useMediaQuery, useTheme } from '@mui/material';
+import { Box, Typography, useMediaQuery, useTheme } from '@mui/material';
 import type { ReactNode } from 'react';
-import { useThemeMode } from '../../theme';
 import { Logo } from '../logo/Logo';
+import { ThemeSwitch } from './ThemeSwitch';
 
 interface AuthLayoutProps {
   title: string;
@@ -17,18 +15,11 @@ interface AuthLayoutProps {
  * and the theme switch floats over the top right corner.
  */
 export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
-  const { mode, toggleMode } = useThemeMode();
   const theme = useTheme();
   const isLarge = useMediaQuery(theme.breakpoints.up('md'));
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: { xs: 'column', md: 'row' }, position: 'relative' }}>
-      <IconButton
-        aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-        onClick={toggleMode}
-        sx={(t) => ({ position: 'absolute', top: 8, right: 8, zIndex: 1, color: t.palette.mode === 'dark' ? t.palette.text.primary : t.palette.common.black })}
-      >
-        {mode === 'dark' ? <LightModeIcon color="inherit" /> : <DarkModeIcon color="inherit" />}
-      </IconButton>
+      <ThemeSwitch sx={(t) => ({ position: 'absolute', top: 8, right: 8, zIndex: 1, color: t.palette.mode === 'dark' ? t.palette.text.primary : t.palette.common.black })} />
       <Box
         sx={{
           flex: { md: '1 1 40%' },

@@ -1,2 +1,2 @@
 export { createAppTheme, tint } from './create-theme';
-export { AppThemeProvider, useThemeMode } from './theme-mode';
+export { AppThemeProvider, useThemeMode, type ThemePreference } from './theme-mode';
